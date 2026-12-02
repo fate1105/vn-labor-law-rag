@@ -21,3 +21,6 @@ env/
 # File tạm của hệ điều hành / editor
 .DS_Store
 .vscode/settings.json
+
+# Thư mục báo cáo tốt nghiệp (chỉ lưu local, không push lên Git)
+report/

@@ -1,5 +1,5 @@
-# Hệ Thống Hỏi Đáp & Tham Mưu Pháp Luật Lao Động Việt Nam
-### Effect-Aware Knowledge Graph RAG & War Room Multi-Agent System
+# Xây Dựng Hệ Thống Hỏi Đáp Pháp Luật Lao Động Việt Nam Sử Dụng RAG Kết Hợp Đồ Thị Quan Hệ Văn Bản Để Kiểm Tra Hiệu Lực
+### Effect-Aware Knowledge Graph RAG & War Room Multi-Agent Extension
 
 [![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://vn-labor-law-rag.streamlit.app)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
@@ -109,8 +109,8 @@ GEMINI_API_KEY="your-gemini-api-key"
 streamlit run src/web/app.py
 ```
 Sau khi khởi chạy, truy cập trình duyệt tại `http://localhost:8501`. Ứng dụng cung cấp 3 chế độ:
-- **🏛️ War Room Đa tác nhân:** Mô phỏng phòng tác chiến giải quyết vụ việc thực tế.
-- **⚖️ So sánh song song (Side-by-Side):** Đối chứng kết quả giữa Baseline RAG và Effect-Aware RAG.
+- **⚖️ So sánh song song (Side-by-Side — Mặc định):** Đối chứng trực tiếp kết quả và trạng thái hiệu lực giữa Baseline RAG và Effect-Aware RAG.
+- **🏛️ War Room Đa tác nhân (Mở rộng ứng dụng):** Mô phỏng phòng tác chiến 5 Agent giải quyết vụ việc thực tế và xuất văn bản Word `.docx` chuẩn Nghị định 30/2020/NĐ-CP.
 - **📊 Báo cáo Đánh giá Định lượng:** Xem đầy đủ biểu đồ KPI, bảng chỉ số MRR và danh sách 25 câu hỏi kiểm thử chuẩn.
 
 ### 5. Khởi chạy Backend REST API (FastAPI)

@@ -99,13 +99,13 @@ with st.sidebar:
     mode = st.radio(
         "Chọn không gian làm việc:",
         options=[
-            "🏛️ War Room Đa tác nhân (Multi-Agent Workflow)",
             "⚖️ So sánh song song (Baseline vs Effect-Aware)",
+            "🏛️ War Room Đa tác nhân (Multi-Agent Workflow)",
             "📊 Báo cáo Đánh giá Định lượng (Benchmark & Metrics)",
         ],
         index=0,
         label_visibility="collapsed",
-        help="'War Room' vận hành 5 Agent AI phối hợp xử lý vụ việc; 'So sánh song song' đối chứng trực quan 2 mô hình; 'Báo cáo Đánh giá' hiển thị toàn bộ số liệu benchmark.",
+        help="'So sánh song song' đối chứng trực quan Baseline vs Effect-Aware RAG; 'War Room' vận hành 5 Agent AI mở rộng xử lý vụ việc & xuất Word NĐ 30; 'Báo cáo Đánh giá' hiển thị toàn bộ số liệu benchmark.",
     )
 
     with st.expander("🛠️ Tham số Mô hình & Truy xuất", expanded=False):
