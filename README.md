@@ -118,3 +118,12 @@ Sau khi khởi chạy, truy cập trình duyệt tại `http://localhost:8501`. 
 uvicorn src.web.api:app --reload --port 8000
 ```
 Tài liệu Swagger UI tương tác trực tiếp tại: `http://localhost:8000/docs`.
+
+### 6. Giao diện Web Next.js & Deploy lên Vercel
+```bash
+cd frontend
+npm install
+npm run dev
+```
+Truy cập `http://localhost:3000` (mặc định kết nối Backend tại `http://localhost:8000`).
+- **Deploy lên Vercel:** Import repo trên Vercel, chọn **Root Directory** là `frontend`, **Framework Preset** là `Next.js`, đặt biến môi trường `NEXT_PUBLIC_API_URL` trỏ tới URL FastAPI Backend (qua [Dockerfile](Dockerfile) trên Railway/Render/VPS hoặc `cloudflared tunnel --url http://localhost:8000`).

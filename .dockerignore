@@ -1,0 +1,16 @@
+.git
+.venv
+venv
+env
+__pycache__
+*.pyc
+frontend
+report
+data/raw
+data/processed/chunk_embeddings.npy
+data/processed/segmented_chunks.csv
+data/processed/cleaned_documents.csv
+data/processed/relationships_clean.csv
+.env
+.vscode
+.DS_Store
