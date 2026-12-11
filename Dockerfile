@@ -3,13 +3,14 @@ FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    HF_HOME=/app/.cache/huggingface \
+    HF_HOME=/tmp/huggingface \
     PORT=8000
 
 WORKDIR /app
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
+    curl \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
@@ -22,6 +23,12 @@ COPY data/graph ./data/graph
 COPY data/index/faiss.index ./data/index/faiss.index
 COPY data/processed/chunk_metadata.parquet ./data/processed/chunk_metadata.parquet
 COPY evaluation ./evaluation
+
+# Nếu platform build (Railway/Render) chỉ clone file pointer Git LFS (~130 bytes), tự tải file thật 125MB từ GitHub LFS
+RUN if [ "$(wc -c < data/index/faiss.index)" -lt 1000000 ]; then \
+      curl -fsSL "https://media.githubusercontent.com/media/fate1105/vn-labor-law-rag/main/data/index/faiss.index" -o data/index/faiss.index; \
+    fi \
+    && chmod -R a+rX /app
 
 EXPOSE 8000
 
