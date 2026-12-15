@@ -32,10 +32,10 @@ Mô hình hóa quy trình xử lý công vụ tại cơ quan quản lý lao đ�
 5. **Agent 5 — Tổng hợp & Đánh giá Quyết định:** Áp dụng ma trận chấm điểm đa tiêu chí (MCDA), đưa ra khuyến nghị tối ưu trình Cán bộ phê duyệt.
 
 ### 3. 📊 Kết Quả Thực Nghiệm Định Lượng (Benchmark Suite)
-Đánh giá so sánh trực diện giữa **Baseline RAG** và **Effect-Aware RAG** trên bộ dữ liệu kiểm thử chuẩn (Golden Testset 25 câu hỏi tình huống thực tế):
-- **Chỉ số MRR (Mean Reciprocal Rank):** Đạt **0.856** so với **0.723** của Baseline RAG (**+13.3%** điểm tuyệt đối; riêng nhóm Luật hiện hành đạt **0.950**, tăng **+23.3%**).
-- **Độ chính xác Top-1 (Hit@1) & Độ phủ (Hit@5):** Hit@1 đạt **80.0%** (so với **56.0%** của Baseline), đồng thời bảo toàn Hit@5 ở mức **96.0%**.
-- **Lá chắn an toàn pháp lý:** Baseline RAG đưa thẳng **73 đoạn trích dẫn hết hiệu lực** vào Top-5 ngữ cảnh mà không có cảnh báo; trong khi Effect-Aware RAG tự động hạ ưu tiên và gắn cờ nhận diện chính xác **54 cờ `DANGER`** (hết hiệu lực toàn bộ) cùng **56 cờ `WARNING`** (sửa đổi/bổ sung), ngăn chặn tình trạng tư vấn nhầm luật cũ.
+Đánh giá so sánh trực diện giữa **Baseline RAG** và **Effect-Aware RAG** trên bộ dữ liệu kiểm thử chuẩn (Golden Testset 25 câu hỏi tình huống thực tế, cập nhật theo Luật BHXH 41/2024/QH15):
+- **Chỉ số MRR (Mean Reciprocal Rank):** Đạt **0.823** so với **0.650** của Baseline RAG (**+0.173**; đạt **0.857** trên 24 câu hỏi truy xuất hợp lệ khi loại Q08; riêng nhóm Luật hiện hành tăng từ **0.600** lên **0.933**).
+- **Độ chính xác Top-1 (Hit@1) & Độ phủ (Hit@5):** Hit@1 đạt **76.0%** (so với **44.0%** của Baseline), bảo toàn Hit@5 ở mức **96.0%** (**100.0%** trên 24 câu hợp lệ).
+- **Lá chắn an toàn pháp lý:** Baseline RAG đưa thẳng **73 đoạn trích dẫn hết hiệu lực** vào Top-5 ngữ cảnh mà không có cảnh báo; Effect-Aware RAG giảm xuống **54 đoạn DANGER** trong Top-5 và gắn cảnh báo tường minh cho toàn bộ **54 cờ `DANGER`** cùng **58 cờ `WARNING`**, đưa tỷ lệ câu trả lời có cảnh báo hiệu lực đạt **100.0%** (so với **16.0%** của Baseline).
 
 ---
 

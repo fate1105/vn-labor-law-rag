@@ -77,6 +77,7 @@ class RelatedDoc:
     rel_type: str       # THAY_THE / BAI_BO / SUA_DOI
     direction: str      # OUTGOING (ta tác động) / INCOMING (ta bị tác động)
     effect_status: str
+    issue_date: str = ""
 
 
 @dataclass
@@ -154,6 +155,22 @@ class EffectChecker:
         )
         return [dict(r) for r in cur.fetchall()]
 
+    @staticmethod
+    def _parse_date(date_str: str) -> Optional[tuple[int, int, int]]:
+        """Chuẩn hóa ngày ban hành (DD/MM/YYYY hoặc YYYY-MM-DD) sang tuple (Y, M, D) để so sánh thời gian."""
+        if not date_str:
+            return None
+        s = str(date_str).strip()[:10]
+        if "-" in s:
+            parts = s.split("-")
+            if len(parts) == 3 and all(p.isdigit() for p in parts):
+                return (int(parts[0]), int(parts[1]), int(parts[2]))
+        if "/" in s:
+            parts = s.split("/")
+            if len(parts) == 3 and all(p.isdigit() for p in parts):
+                return (int(parts[2]), int(parts[1]), int(parts[0]))
+        return None
+
     def check_effect_status(self, doc_id: str) -> EffectStatus:
         """
         Kiểm tra trạng thái hiệu lực tổng hợp của một văn bản (có in-memory cache).
@@ -187,6 +204,7 @@ class EffectChecker:
                 rel_type=r["rel_type"],
                 direction=r["direction"],
                 effect_status=other_info.get("effect_status", ""),
+                issue_date=str(other_info.get("issue_date") or ""),
             )
 
             # Nếu doc_id là nguồn phát quan hệ (OUTGOING) → ta tác động lên other
@@ -203,15 +221,24 @@ class EffectChecker:
         #              Nếu source là OK/WARNING (hết hiệu lực một phần) → WARNING
         #   SUA_DOI → nâng từ OK → WARNING (bị sửa đổi, vẫn dùng được)
         #
-        # ⚠️  Lọc data noise: bỏ qua quan hệ từ văn bản "affecting" đã hết hiệu lực
-        #     toàn bộ (DANGER). Ví dụ: BLLĐ 2012 (đã hết HLực) không thể "bãi bỏ"
-        #     BLLĐ 2019 (đang hiệu lực) — đây là data lỗi chiều từ vbpl.vn.
+        # ⚠️  Lọc data noise theo thứ tự thời gian ban hành:
+        #     Văn bản ban hành trước (issue_date cũ hơn) không thể BAI_BO/THAY_THE/SUA_DOI
+        #     văn bản ban hành sau (ví dụ cạnh ngược BLLĐ 2012 -> BLLĐ 2019 trên vbpl.vn).
+        #     Ngược lại, văn bản mới hơn đã bãi bỏ/thay thế văn bản cũ thì hiệu lực bãi bỏ
+        #     vẫn giữ nguyên ngay cả khi văn bản mới đó sau này cũng hết hiệu lực.
+        doc_date = self._parse_date(str(info.get("issue_date") or ""))
         final_level = EffectLevel(base_level_str)
+        valid_affecting = []
         for a in affecting:
-            # Bỏ qua nếu văn bản tác động chính nó đã hết hiệu lực toàn bộ
-            affecting_base = STATUS_SOURCE_MAP.get(a.effect_status, "UNKNOWN")
-            if affecting_base == "DANGER":
-                continue  # luật đã hết hiệu lực không thể tác động thực tế
+            other_date = self._parse_date(a.issue_date)
+            if doc_date is not None and other_date is not None:
+                if other_date < doc_date:
+                    continue
+            else:
+                affecting_base = STATUS_SOURCE_MAP.get(a.effect_status, "UNKNOWN")
+                if affecting_base == "DANGER":
+                    continue
+            valid_affecting.append(a)
 
             if a.rel_type == "BAI_BO":
                 # Bãi bỏ toàn bộ → DANGER
@@ -229,7 +256,7 @@ class EffectChecker:
 
         # Sinh message cảnh báo
         message = self._build_status_message(
-            source_status, final_level, affecting, doc_id, title
+            source_status, final_level, valid_affecting, doc_id, title
         )
 
         status = EffectStatus(
@@ -238,7 +265,7 @@ class EffectChecker:
             source_status=source_status,
             level=final_level,
             message=message,
-            affecting_docs=affecting,
+            affecting_docs=valid_affecting,
             affected_docs=affected,
         )
         self._status_cache[doc_id] = status

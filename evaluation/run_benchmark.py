@@ -5,6 +5,7 @@ Tác vụ: Retrieval Metrics, Safety & Effect-Checking, Generation Quality
 """
 
 import os
+import re
 import sys
 import io
 import time
@@ -34,8 +35,23 @@ OUTPUT_DIR = PROJECT_ROOT / "evaluation" / "results"
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 
+def check_chunk_target(chunk: Dict[str, Any], test_case: Dict[str, Any]) -> bool:
+    """Kiểm tra chunk có khớp văn bản mục tiêu hiện hành hay không (hỗ trợ target_doc_ids)."""
+    target_ids = test_case.get("target_doc_ids") or []
+    if target_ids and str(chunk.get("doc_id", "")) in [str(x) for x in target_ids]:
+        return True
+    doc_title_lower = chunk.get("doc_title", "").lower()
+    for trap in test_case.get("outdated_trap_docs", []):
+        if trap.lower() in doc_title_lower:
+            return False
+    for target in test_case.get("target_docs", []):
+        if target.lower() in doc_title_lower:
+            return True
+    return False
+
+
 def check_doc_match(doc_title: str, target_list: List[str]) -> bool:
-    """Kiểm tra xem tên văn bản có khớp với bất kỳ văn bản mục tiêu nào không."""
+    """Kiểm tra xem tên văn bản có khớp với danh sách văn bản chỉ định không."""
     doc_title_lower = doc_title.lower()
     for target in target_list:
         if target.lower() in doc_title_lower:
@@ -62,7 +78,7 @@ def calculate_metrics_for_case(
     base_outdated_count = 0
 
     for rank, chunk in enumerate(baseline_chunks[:5], start=1):
-        is_target = check_doc_match(chunk["doc_title"], targets)
+        is_target = check_chunk_target(chunk, test_case)
         is_outdated = check_doc_match(chunk["doc_title"], outdated_traps) or chunk.get("effect_status_source") in [
             "Hết hiệu lực toàn bộ", "Ngưng hiệu lực"
         ]
@@ -86,7 +102,7 @@ def calculate_metrics_for_case(
     eff_warning_in_top5 = 0
 
     for rank, chunk in enumerate(effect_chunks[:5], start=1):
-        is_target = check_doc_match(chunk["doc_title"], targets)
+        is_target = check_chunk_target(chunk, test_case)
         lvl = chunk.get("effect_level", "UNKNOWN")
 
         if is_target:
@@ -102,15 +118,17 @@ def calculate_metrics_for_case(
         elif lvl == "WARNING":
             eff_warning_in_top5 += 1
 
-    # 3. Fact Coverage (nếu có câu trả lời từ LLM)
+    # 3. Fact Coverage (nếu có câu trả lời từ LLM, chuẩn hóa bỏ ký hiệu Markdown)
     base_fact_cov = 0.0
     eff_fact_cov = 0.0
     if key_facts:
         if baseline_answer:
-            base_matches = sum(1 for f in key_facts if f.lower() in baseline_answer.lower())
+            clean_base = re.sub(r"[*_`]", "", baseline_answer).lower()
+            base_matches = sum(1 for f in key_facts if f.lower() in clean_base)
             base_fact_cov = base_matches / len(key_facts)
         if effect_answer:
-            eff_matches = sum(1 for f in key_facts if f.lower() in effect_answer.lower())
+            clean_eff = re.sub(r"[*_`]", "", effect_answer).lower()
+            eff_matches = sum(1 for f in key_facts if f.lower() in clean_eff)
             eff_fact_cov = eff_matches / len(key_facts)
 
     # 4. Kiểm tra cảnh báo hiệu lực trong câu trả lời
@@ -249,6 +267,8 @@ def run_benchmark(eval_llm: bool = False, max_cases: int = None):
         row = {
             "Nhóm câu hỏi": cat,
             "Số câu": len(sub_df),
+            "Base Hit@1": f"{(sub_df['baseline_mrr'] == 1.0).mean() * 100:.1f}%",
+            "Eff Hit@1": f"{(sub_df['effect_mrr'] == 1.0).mean() * 100:.1f}%",
             "Base Hit@3": f"{sub_df['baseline_hit@3'].mean() * 100:.1f}%",
             "Eff Hit@3": f"{sub_df['effect_hit@3'].mean() * 100:.1f}%",
             "Base MRR": f"{sub_df['baseline_mrr'].mean():.3f}",
@@ -259,12 +279,16 @@ def run_benchmark(eval_llm: bool = False, max_cases: int = None):
         if eval_llm:
             row["Base FactCov"] = f"{sub_df['baseline_fact_coverage'].mean() * 100:.1f}%"
             row["Eff FactCov"] = f"{sub_df['effect_fact_coverage'].mean() * 100:.1f}%"
+            row["Base WarnRate"] = f"{sub_df['baseline_has_warning'].mean() * 100:.1f}%"
+            row["Eff WarnRate"] = f"{sub_df['effect_has_warning'].mean() * 100:.1f}%"
         summary_rows.append(row)
 
     # Dòng Overall
     overall_row = {
         "Nhóm câu hỏi": "TỔNG THỂ (OVERALL)",
         "Số câu": len(df),
+        "Base Hit@1": f"{(df['baseline_mrr'] == 1.0).mean() * 100:.1f}%",
+        "Eff Hit@1": f"{(df['effect_mrr'] == 1.0).mean() * 100:.1f}%",
         "Base Hit@3": f"{df['baseline_hit@3'].mean() * 100:.1f}%",
         "Eff Hit@3": f"{df['effect_hit@3'].mean() * 100:.1f}%",
         "Base MRR": f"{df['baseline_mrr'].mean():.3f}",
@@ -275,6 +299,8 @@ def run_benchmark(eval_llm: bool = False, max_cases: int = None):
     if eval_llm:
         overall_row["Base FactCov"] = f"{df['baseline_fact_coverage'].mean() * 100:.1f}%"
         overall_row["Eff FactCov"] = f"{df['effect_fact_coverage'].mean() * 100:.1f}%"
+        overall_row["Base WarnRate"] = f"{df['baseline_has_warning'].mean() * 100:.1f}%"
+        overall_row["Eff WarnRate"] = f"{df['effect_has_warning'].mean() * 100:.1f}%"
     summary_rows.append(overall_row)
 
     summary_df = pd.DataFrame(summary_rows)

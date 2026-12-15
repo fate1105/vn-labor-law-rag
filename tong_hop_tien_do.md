@@ -207,7 +207,7 @@
 |---|---|
 | Golden Testset | `evaluation/golden_testset.json` — **25 câu hỏi thực tế** chia 3 nhóm (`repealed_trap`, `active_current`, `guidance_cross_ref`) |
 | Script Benchmark | `evaluation/run_benchmark.py` & `plot_results.py` — tự động đo Hit@K, MRR, Safety Shield và xuất biểu đồ PNG |
-| Kết quả chính | **MRR đạt 0.856** (tăng **+13.3%** so với Baseline `0.723`), **Hit@1 đạt 80.0%** (vs `56.0%`), **Hit@5 đạt 96.0%**, phát hiện **54 cờ DANGER** |
+| Kết quả chính | **MRR đạt 0.823** (tăng **+0.173** so với Baseline `0.650`; đạt `0.857` trên 24 câu hợp lệ), **Hit@1 đạt 76.0%** (vs `44.0%`), **Hit@5 đạt 96.0%**, gắn cờ **54 DANGER + 58 WARNING**, tỷ lệ câu trả lời có cảnh báo **100%** |
 | Báo cáo thực nghiệm | `evaluation/bao_cao_thuc_nghiem_dinh_luong.md` & Dashboard tích hợp trực tiếp trên Web UI |
 
 ---

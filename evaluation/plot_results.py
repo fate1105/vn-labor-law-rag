@@ -31,14 +31,16 @@ plt.rcParams["axes.linewidth"] = 0.8
 
 
 def plot_retrieval_metrics(df: pd.DataFrame):
-    """Biểu đồ 1: So sánh Hit@3, Hit@5 và MRR giữa hai mô hình."""
-    metrics = ["Hit@3", "Hit@5", "MRR"]
+    """Biểu đồ 1: So sánh Hit@1, Hit@3, Hit@5 và MRR giữa hai mô hình."""
+    metrics = ["Hit@1", "Hit@3", "Hit@5", "MRR"]
     base_vals = [
+        (df["baseline_mrr"] == 1.0).mean() * 100,
         df["baseline_hit@3"].mean() * 100,
         df["baseline_hit@5"].mean() * 100,
         df["baseline_mrr"].mean() * 100,
     ]
     eff_vals = [
+        (df["effect_mrr"] == 1.0).mean() * 100,
         df["effect_hit@3"].mean() * 100,
         df["effect_hit@5"].mean() * 100,
         df["effect_mrr"].mean() * 100,
