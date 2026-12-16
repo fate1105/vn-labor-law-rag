@@ -194,17 +194,17 @@ def run_benchmark(eval_llm: bool = False, max_cases: int = None):
         base_ans = ""
         eff_ans = ""
 
-        # 3. Chạy LLM nếu bật cờ eval_llm
+        # 3. Chạy LLM nếu bật cờ eval_llm (tái dùng raw_chunks đã truy xuất)
         if eval_llm:
             print("   ⏳ Đang gọi Gemini cho Baseline RAG...")
-            base_res = service.run_baseline(q, top_k=5)
+            base_res = service.run_baseline(q, top_k=5, pre_retrieved_chunks=base_top5)
             base_ans = base_res.get("answer", "")
 
             # Tránh hit rate limit free tier
             time.sleep(2.0)
 
             print("   ⏳ Đang gọi Gemini cho Effect-Aware RAG...")
-            eff_res = service.run_effect_aware(q, top_k_retrieve=7, top_k_llm=5)
+            eff_res = service.run_effect_aware(q, top_k_retrieve=7, top_k_llm=5, pre_retrieved_chunks=raw_chunks)
             eff_ans = eff_res.get("answer", "")
 
             time.sleep(2.0)
@@ -219,16 +219,25 @@ def run_benchmark(eval_llm: bool = False, max_cases: int = None):
         )
         results.append(metrics)
 
-        # Log chi tiết
+        # Log chi tiết (lưu đủ Top-5 để phục vụ đối chiếu kiểm định hiệu lực)
         detailed_logs.append({
             "test_case": tc,
             "metrics": metrics,
             "baseline_chunks_top3": [
-                {"title": c["doc_title"], "dieu": c["dieu_so"], "score": c["score"]} for c in base_top5[:3]
+                {"doc_id": str(c.get("doc_id", "")), "title": c["doc_title"], "dieu": c["dieu_so"], "source_status": c.get("effect_status_source"), "issue_date": c.get("issue_date"), "score": c["score"]}
+                for c in base_top5[:3]
             ],
             "effect_chunks_top3": [
-                {"title": c["doc_title"], "dieu": c["dieu_so"], "level": c.get("effect_level"), "score": c["score"]}
+                {"doc_id": str(c.get("doc_id", "")), "title": c["doc_title"], "dieu": c["dieu_so"], "level": c.get("effect_level"), "source_status": c.get("effect_status_source"), "issue_date": c.get("issue_date"), "score": c["score"]}
                 for c in effect_top5[:3]
+            ],
+            "baseline_chunks_top5": [
+                {"doc_id": str(c.get("doc_id", "")), "title": c["doc_title"], "dieu": c["dieu_so"], "source_status": c.get("effect_status_source"), "issue_date": c.get("issue_date"), "score": c["score"]}
+                for c in base_top5
+            ],
+            "effect_chunks_top5": [
+                {"doc_id": str(c.get("doc_id", "")), "title": c["doc_title"], "dieu": c["dieu_so"], "level": c.get("effect_level"), "source_status": c.get("effect_status_source"), "issue_date": c.get("issue_date"), "score": c["score"]}
+                for c in effect_top5
             ],
             "baseline_answer": base_ans,
             "effect_answer": eff_ans,

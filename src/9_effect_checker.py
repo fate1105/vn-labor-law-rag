@@ -75,6 +75,33 @@ class RelatedDoc:
     direction: str      # OUTGOING (ta tác động) / INCOMING (ta bị tác động)
     effect_status: str
     issue_date: str = ""
+    relationship_raw: str = ""
+
+
+def format_display_title(title: str, issue_date: str = "") -> str:
+    """Chuẩn hóa tiêu đề hiển thị khi dữ liệu gốc thiếu số hiệu (ví dụ 'số Không số')."""
+    if not title:
+        return ""
+    if "số Không số" in title:
+        year = ""
+        s = str(issue_date or "").strip()
+        if len(s) >= 4 and s[-4:].isdigit():
+            year = s[-4:]
+        elif len(s) >= 4 and s[:4].isdigit():
+            year = s[:4]
+        repl = f"(năm {year}, không số hiệu)" if year else "(không số hiệu)"
+        return title.replace("số Không số", repl)
+    return title
+
+
+def clean_num_label(val) -> Optional[str]:
+    """Chuẩn hóa số Điều/Khoản dạng float ('112.0') hoặc rỗng/NaN thành chuỗi sạch hoặc None."""
+    if val is None or pd.isna(val):
+        return None
+    s = str(val).strip()
+    if s.endswith(".0") and s[:-2].isdigit():
+        return s[:-2]
+    return s or None
 
 
 @dataclass
@@ -182,7 +209,7 @@ class EffectChecker:
             return self._status_cache[doc_id]
 
         info = self._get_doc_info(doc_id)
-        title = info.get("title", "")
+        title = format_display_title(info.get("title", ""), str(info.get("issue_date") or ""))
         source_status = info.get("effect_status", "Chưa xác định")
 
         # Mức cảnh báo ban đầu từ metadata gốc
@@ -197,63 +224,71 @@ class EffectChecker:
             other_info = self._get_doc_info(other_id)
             rel_doc = RelatedDoc(
                 doc_id=other_id,
-                title=other_info.get("title", ""),
+                title=format_display_title(other_info.get("title", ""), str(other_info.get("issue_date") or "")),
                 rel_type=r["rel_type"],
                 direction=r["direction"],
                 effect_status=other_info.get("effect_status", ""),
                 issue_date=str(other_info.get("issue_date") or ""),
+                relationship_raw=str(r.get("relationship_raw") or ""),
             )
 
-            # Nếu doc_id là nguồn phát quan hệ (OUTGOING) → ta tác động lên other
-            if r["doc_id"] == doc_id and r["direction"] == "OUTGOING":
-                affected.append(rel_doc)
-            # Nếu other_doc_id là ta, và other là OUTGOING → ta bị tác động
-            elif r["other_doc_id"] == doc_id and r["direction"] == "OUTGOING":
-                affecting.append(rel_doc)
+            if r["doc_id"] == doc_id:
+                if r["direction"] == "OUTGOING":
+                    affected.append(rel_doc)
+                elif r["direction"] == "INCOMING":
+                    affecting.append(rel_doc)
+            elif r["other_doc_id"] == doc_id:
+                if r["direction"] == "OUTGOING":
+                    affecting.append(rel_doc)
+                elif r["direction"] == "INCOMING":
+                    affected.append(rel_doc)
 
-        # Nâng cấp mức cảnh báo nếu bị tác động bởi các quan hệ pháp lý
-        # Logic phân biệt:
-        #   BAI_BO  → DANGER (văn bản bị đình chỉ/bãi bỏ hoàn toàn)
-        #   THAY_THE → DANGER chỉ khi source đã là DANGER (hết hiệu lực toàn bộ)
-        #              Nếu source là OK/WARNING (hết hiệu lực một phần) → WARNING
-        #   SUA_DOI → nâng từ OK → WARNING (bị sửa đổi, vẫn dùng được)
-        #
-        # ⚠️  Lọc data noise theo thứ tự thời gian ban hành:
-        #     Văn bản ban hành trước (issue_date cũ hơn) không thể BAI_BO/THAY_THE/SUA_DOI
-        #     văn bản ban hành sau (ví dụ cạnh ngược BLLĐ 2012 -> BLLĐ 2019 trên vbpl.vn).
-        #     Ngược lại, văn bản mới hơn đã bãi bỏ/thay thế văn bản cũ thì hiệu lực bãi bỏ
-        #     vẫn giữ nguyên ngay cả khi văn bản mới đó sau này cũng hết hiệu lực.
+        # Nâng cấp mức cảnh báo nếu bị tác động bởi các quan hệ pháp lý:
+        #   - Chỉ xét cạnh thuận chiều thời gian (other_date >= doc_date).
+        #   - Nếu thiếu issue_date ở một trong hai đầu → KHÔNG tự nâng lên DANGER
+        #     (ghi nhận vào unverified để báo "cần kiểm tra", tránh cảnh báo giả).
+        #   - Quan hệ bãi bỏ/hết hiệu lực 1 phần chỉ nâng tối đa lên WARNING.
         doc_date = self._parse_date(str(info.get("issue_date") or ""))
         final_level = EffectLevel(base_level_str)
         valid_affecting = []
+        unverified_affecting = []
+
+        # Các văn bản nguồn được đánh dấu rõ chỉ bãi bỏ/hết hiệu lực 1 phần
+        partial_src_ids = {
+            a.doc_id
+            for a in affecting
+            if "1 phần" in a.relationship_raw.lower()
+        }
+
         for a in affecting:
             other_date = self._parse_date(a.issue_date)
-            if doc_date is not None and other_date is not None:
-                if other_date < doc_date:
-                    continue
-            else:
-                affecting_base = STATUS_SOURCE_MAP.get(a.effect_status, "UNKNOWN")
-                if affecting_base == "DANGER":
-                    continue
+            if doc_date is None or other_date is None:
+                unverified_affecting.append(a)
+                continue
+            if other_date < doc_date:
+                continue
+
             valid_affecting.append(a)
 
             if a.rel_type == "BAI_BO":
-                # Bãi bỏ toàn bộ → DANGER
-                final_level = EffectLevel.DANGER
-                break
+                is_partial = ("1 phần" in a.relationship_raw.lower()) or (a.doc_id in partial_src_ids)
+                if is_partial:
+                    if final_level in (EffectLevel.OK, EffectLevel.UNKNOWN):
+                        final_level = EffectLevel.WARNING
+                else:
+                    final_level = EffectLevel.DANGER
+                    # Tiếp tục duyệt hết các cạnh còn lại để thu thập đủ affecting_docs & unverified_affecting
             elif a.rel_type == "THAY_THE":
                 if base_level_str == "DANGER":
-                    # Đã hết hiệu lực toàn bộ + bị thay thế → confirm DANGER
                     final_level = EffectLevel.DANGER
                 elif final_level != EffectLevel.DANGER:
-                    # Hết hiệu lực một phần / còn hiệu lực → chỉ nâng lên WARNING
                     final_level = EffectLevel.WARNING
             elif a.rel_type == "SUA_DOI" and final_level == EffectLevel.OK:
                 final_level = EffectLevel.WARNING
 
         # Sinh message cảnh báo
         message = self._build_status_message(
-            source_status, final_level, valid_affecting, doc_id, title
+            source_status, final_level, valid_affecting, doc_id, title, unverified_affecting
         )
 
         status = EffectStatus(
@@ -275,11 +310,14 @@ class EffectChecker:
         affecting: list[RelatedDoc],
         doc_id: str,
         title: str,
+        unverified_affecting: Optional[list[RelatedDoc]] = None,
     ) -> str:
         """Sinh chuỗi cảnh báo ngắn gọn cho LLM đưa vào câu trả lời."""
         short_title = title[:60] + "..." if len(title) > 60 else title
 
         if level == EffectLevel.OK and not affecting:
+            if unverified_affecting:
+                return f"[CÒN HIỆU LỰC] {short_title} (cần kiểm tra thêm {len(unverified_affecting)} liên kết thiếu ngày ban hành)"
             return f"[CÒN HIỆU LỰC] {short_title}"
 
         parts = [f"[{level.value}]"]
@@ -298,6 +336,9 @@ class EffectChecker:
 
         if len(affecting) > 2:
             parts.append(f"(và {len(affecting) - 2} văn bản khác)")
+
+        if unverified_affecting and level != EffectLevel.DANGER:
+            parts.append(f"(cần kiểm tra thêm {len(unverified_affecting)} liên kết thiếu ngày ban hành)")
 
         return " ".join(parts)
 
@@ -334,8 +375,10 @@ class EffectChecker:
         parts = []
         for i, c in enumerate(chunks, start=1):
             status: EffectStatus = c.get("effect_status")
-            khoan = f", Khoản {c['khoan_so']}" if pd.notna(c.get("khoan_so")) else ""
-            source_line = f"Nguồn: {c['doc_title']}, Điều {c['dieu_so']}{khoan}"
+            khoan_val = clean_num_label(c.get("khoan_so"))
+            dieu_val = clean_num_label(c.get("dieu_so")) or ""
+            khoan = f", Khoản {khoan_val}" if khoan_val else ""
+            source_line = f"Nguồn: {c['doc_title']}, Điều {dieu_val}{khoan}"
 
             if status:
                 warning = f"⚠️  {status.message}" if status.level != EffectLevel.OK else ""

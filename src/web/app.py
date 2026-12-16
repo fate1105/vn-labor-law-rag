@@ -157,7 +157,7 @@ with st.sidebar:
                 <div class="sb-stat-lbl">Chunks Điều/Khoản</div>
             </div>
             <div class="sb-stat-item">
-                <div class="sb-stat-val">43,478</div>
+                <div class="sb-stat-val">43,476</div>
                 <div class="sb-stat-lbl">Liên kết hiệu lực</div>
             </div>
             <div class="sb-stat-item">
@@ -201,7 +201,7 @@ st.markdown(
         <p class="hero-subtitle">{hero_desc}</p>
         <div class="hero-badges-row">
             <span class="hero-pill">📚 Phạm vi: <b>Bộ luật Lao động 2019 &amp; BHXH</b></span>
-            <span class="hero-pill">🕸️ Đồ thị tri thức: <b>36,726 đỉnh / 42,571 cạnh</b></span>
+            <span class="hero-pill">🕸️ Đồ thị tri thức: <b>36,726 đỉnh / 42,569 cạnh</b></span>
             <span class="hero-pill">🛡️ Lá chắn hiệu lực: <b>OK • WARNING • DANGER</b></span>
         </div>
     </header>

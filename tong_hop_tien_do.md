@@ -1,6 +1,6 @@
 # 📊 Tổng hợp tiến độ — VN Labor Law RAG
 **Tác giả:** Trần Tấn Phúc | **GVHD:** ThS. Nguyễn Trung Kiệt  
-**Cập nhật:** 15/12/2026
+**Cập nhật:** 16/12/2026
 
 ---
 
@@ -125,11 +125,13 @@
 
 | Loại | Số lượng | Importance | Ý nghĩa |
 |---|---|---|---|
-| `DAN_CHIEU` | 39,491 | 1 | Dẫn chiếu, căn cứ |
+| `DAN_CHIEU` | 39,566 | 1 | Dẫn chiếu, căn cứ (gồm cả hợp nhất) |
 | `HUONG_DAN` | 1,654 | 2 | Hướng dẫn thi hành |
 | `BAI_BO` | 1,324 | 4 | Bãi bỏ, đình chỉ ⚠️ |
-| `THAY_THE` | 541 | 5 | Thay thế toàn bộ 🔴 |
+| `THAY_THE` | 466 | 5 | Thay thế toàn bộ 🔴 |
 | `SUA_DOI` | 468 | 3 | Sửa đổi, bổ sung ⚠️ |
+
+*(Đã sửa chiều của 4 nhãn bị động từ `vbpl.vn`: "Văn bản quy định hết hiệu lực", "Văn bản quy định hết hiệu lực 1 phần", "Văn bản sửa đổi", "Văn bản bổ sung" sang `INCOMING`, và chuyển nhãn "Hợp nhất" về `DAN_CHIEU`.)*
 
 ---
 
@@ -138,12 +140,12 @@
 | Chỉ số | Giá trị |
 |---|---|
 | Nodes (văn bản) trong graph | **36,726** |
-| Edges (quan hệ) trong graph | **42,571** |
-| Node trong phạm vi đề tài | 800 |
-| File pickle | `legal_graph.gpickle` (3.5 MB) |
-| SQLite DB | `legal_graph.db` (4.6 MB) |
-| DB: bảng `documents` | 800 records |
-| DB: bảng `relationships` | 43,478 records |
+| Edges (quan hệ) trong graph | **42,569** |
+| Node trong phạm vi đề tài | 800 (+ backfill `issue_date` cho 35,735 node ngoài phạm vi) |
+| File pickle | `legal_graph.gpickle` (14.4 MB) |
+| SQLite DB | `legal_graph.db` (15.9 MB) |
+| DB: bảng `documents` | 36,535 records (800 in-scope + 35,735 external) |
+| DB: bảng `relationships` | 43,476 records |
 | Chức năng | `query_affected_by()`, `trace_chain()` (BFS, max_depth=5) |
 
 > [!NOTE]  
@@ -165,9 +167,9 @@
 | Status map | 8 giá trị gốc → `OK` / `WARNING` / `DANGER` / `UNKNOWN` |
 
 **Kết quả kiểm định hiệu lực & tối ưu hiệu năng:**
-- **Bộ lọc nhiễu thời gian (`issue_date`):** Bỏ qua các cạnh `THAY_THE`/`BAI_BO` có `source_issue_date < target_issue_date` (tránh gán oan văn bản mới bởi cạnh ngược), giữ suy luận thận trọng khi văn bản nguồn ngoài tập 800 bản thiếu `issue_date`.
-- **Ma trận chuyển đổi trên 800 văn bản:** Từ `348` bản gốc `Còn hiệu lực` → `231 OK`, `30 WARNING`, `87 DANGER`; từ `52` bản gốc `Hết hiệu lực một phần` → `21 WARNING`, `31 DANGER`. Tổng cộng đồ thị phát hiện thêm **118 văn bản `DANGER`** (`394 → 512`).
-- **Tốc độ tra cứu:** Truy vấn SQLite trực tiếp đạt **0.210 ms/doc**; bảng băm RAM `O(1)` trong `RAGService` đạt **0.26 µs/doc** (`0.00026 ms`).
+- **Bộ lọc nhiễu thời gian (`issue_date`):** Xử lý chuẩn cả cạnh `OUTGOING` và `INCOMING`, bỏ qua cạnh `THAY_THE`/`BAI_BO` ngược chiều thời gian, không tự leo thang `DANGER` trên cạnh khuyết ngày hoặc cạnh `"hết hiệu lực 1 phần"`. Đã backfill `issue_date` cho `35,735` văn bản ngoài phạm vi và hiệu chỉnh bản ghi `175027` (Luật BHXH 41/2024/QH15).
+- **Ma trận chuyển đổi trên 800 văn bản:** Từ `349` bản gốc `Còn hiệu lực` → `321 OK`, `20 WARNING`, `8 DANGER`; từ `52` bản gốc `Hết hiệu lực một phần` → `45 WARNING`, `7 DANGER`; `390` bản `Hết hiệu lực toàn bộ` → `390 DANGER`; `3` `Không còn phù hợp` → `3 DANGER`; `1` `Chưa có hiệu lực` → `1 WARNING`; `5` `Chưa xác định` → `5 UNKNOWN`. Tổng cộng đồ thị phát hiện thêm **15 văn bản `DANGER`** (`393 → 408`, 15/15 thuận chiều thời gian).
+- **Tốc độ tra cứu (100 văn bản):** Truy vấn SQLite trực tiếp đạt **0.452 ms/doc**; bảng băm RAM `O(1)` trong `RAGService` đạt **0.27 µs/doc**.
 
 **Ánh xạ trạng thái hiệu lực:**
 
@@ -212,10 +214,10 @@
 |---|---|
 | Golden Testset | `evaluation/golden_testset.json` — **25 câu hỏi thực tế** chia 3 nhóm (`repealed_trap`: 10, `active_current`: 10, `guidance_cross_ref`: 5), đã rà soát `Q01`, `Q16`, `Q17` theo Luật BHXH 41/2024/QH15 |
 | Script Benchmark & Đồ thị | `evaluation/run_benchmark.py`, `evaluation/plot_results.py`, `evaluation/figures/` (`fig1_retrieval_metrics.png`, `fig2_safety_risk_comparison.png`, `fig3_mrr_by_category.png`), `evaluation/results/` (`benchmark_summary.csv`, `benchmark_detailed.json`, `war_room_eval.json`) |
-| Kết quả Truy xuất (`n=25` / `n=24` hợp lệ loại Q08) | **MRR đạt 0.823** vs `0.650` (`+0.173`; `n=24`: **0.857** vs `0.677`), **Hit@1 đạt 76.0%** vs `44.0%` (`n=24`: **79.2%** vs `45.8%`), **Hit@3 đạt 88.0%** vs `92.0%` (`n=24`: **91.7%** vs `95.8%`), **Hit@5 đạt 96.0%** (`n=24`: **100.0%**), gắn cờ **54 DANGER + 58 WARNING** (`n=24`: `53 + 58`) |
-| Kết quả Sinh câu trả lời (`n=25`) | **Fact Coverage đạt 76.1%** vs `72.9%` (`n=24`: **77.2%** vs `76.0%`; riêng nhóm `repealed_trap` tăng **68.2% → 83.5%**); **Warning Rate đạt 100.0% (25/25)** vs **16.0% (4/25)** |
-| Ablation Study (`n=24`, 5 cấu hình) | Chứng minh bộ lọc nhiễu thời gian quyết định độ chính xác (tắt lọc nhiễu khiến `Hit@1` giảm từ `79.2%` xuống `37.5%`, `MRR` giảm xuống `0.610`, `DANGER` tăng lên `112`) |
-| Kiểm chứng mẫu `30/118` & War Room | Kiểm tra ngẫu nhiên `30/118` (`seed=42`) nhãn `DANGER` mới: `6/30 (20.0%)` cạnh thuận thời gian hợp lệ, `24/30 (80.0%)` từ văn bản ngoài phạm vi thiếu `issue_date`. Đánh giá War Room (`WR01`–`WR04`): **4/4 (100%)** đúng thể thức NĐ 30, **0/4** dùng tên cơ quan giải thể, trung bình **26.31s/hồ sơ** |
+| Kết quả Truy xuất (`n=25` / `n=24` hợp lệ loại Q08) | **MRR đạt 0.869** vs `0.650` (`+0.219`; `n=24`: **0.906** vs `0.677`), **Hit@1 đạt 84.0%** vs `44.0%` (`n=24`: **87.5%** vs `45.8%`), **Hit@3 đạt 88.0%** vs `92.0%` (`n=24`: **91.7%** vs `95.8%`), **Hit@5 đạt 96.0%** (`n=24`: **100.0%**), gắn cờ **46 DANGER + 64 WARNING** |
+| Kết quả Sinh câu trả lời (`n=25`) | **Fact Coverage đạt 76.5%** vs `73.2%` (`n=24`: **77.6%** vs `76.3%`; riêng nhóm `repealed_trap` tăng **77.2% → 84.7%**); **Warning Rate đạt 96.0% (24/25)** vs **24.0% (6/25)** |
+| Ablation Study (`n=24`, 5 cấu hình) | Chứng minh bộ lọc nhiễu thời gian quyết định độ chính xác (tắt lọc nhiễu khiến `Hit@1` giảm từ `87.5%` xuống `41.7%`, `MRR` giảm xuống `0.635`, `DANGER` tăng lên `101`) |
+| Kiểm chứng `15/15` + 125 Chunks & War Room | Kiểm tra toàn bộ `15/15` nhãn `DANGER` mới: 15/15 (100%) thuận chiều thời gian. Kiểm định thủ công 125 đoạn Top-5 đạt **117/125 (93.6%)** đúng cấp văn bản (`46/46 DANGER`, `8` sót thuộc TT 15/2003). Đánh giá War Room (`WR01`–`WR04`): **4/4 (100%)** đúng thể thức NĐ 30, **0/4** dùng tên cơ quan giải thể, trung bình **26.31s/hồ sơ** |
 | Báo cáo thực nghiệm | `evaluation/bao_cao_thuc_nghiem_dinh_luong.md` & bản đồng bộ trên frontend tại `frontend/public/benchmark/bao_cao_thuc_nghiem_dinh_luong.md` |
 
 ---
@@ -231,10 +233,10 @@
 | `data/processed/chunk_embeddings.npy` | 124.7 MB | 42,592 × 768 float32 vectors |
 | `data/processed/chunk_metadata.parquet` | 9.4 MB | Metadata của 42,592 chunks |
 | `data/index/faiss.index` | 124.7 MB | FAISS index sẵn sàng truy xuất |
-| `data/graph/legal_graph.gpickle` | 3.5 MB | NetworkX DiGraph (36,726 nodes) |
-| `data/graph/legal_graph.db` | 4.6 MB | SQLite (800 docs, 43,478 rels) |
+| `data/graph/legal_graph.gpickle` | 14.4 MB | NetworkX DiGraph (36,726 nodes, 42,569 edges) |
+| `data/graph/legal_graph.db` | 15.9 MB | SQLite (800 in-scope + 35,735 external docs, 43,476 rels) |
 
-**Tổng dung lượng data đầu ra (processed + index + graph): ~339 MB**
+**Tổng dung lượng data đầu ra (processed + index + graph): ~361 MB**
 
 ---
 

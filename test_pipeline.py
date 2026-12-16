@@ -83,6 +83,19 @@ for q in TEST_QUERIES:
         if level in ("WARNING", "DANGER"):
             print(f"       ↳ {c.get('effect_message', '')[:80]}")
 
+# ── Kiểm thử hồi quy: văn bản đang có hiệu lực không bị gắn DANGER ──
+ACTIVE_MILESTONE_DOCS = {
+    "139264": "Bộ luật Lao động 45/2019/QH14",
+    "175027": "Luật Bảo hiểm xã hội 41/2024/QH15",
+    "179273": "Luật Việc làm 74/2025/QH15",
+    "152668": "Nghị định 145/2020/NĐ-CP",
+}
+print("\n🛡️ Kiểm tra hồi quy các văn bản hiện hành (không được gắn DANGER)...")
+for doc_id, label in ACTIVE_MILESTONE_DOCS.items():
+    st = checker.check_effect_status(doc_id)
+    assert st.level.value != "DANGER", f"Lỗi hiệu lực: {doc_id} ({label}) bị gắn DANGER!"
+    print(f"  ✅ {doc_id} ({label}): {st.level.value}")
+
 print("\n" + "="*65)
 print("✅ Pipeline retrieval + effect check hoạt động bình thường!")
 print("="*65)

@@ -65,11 +65,22 @@ def retrieve(query: str, top_k: int = TOP_K):
     results = []
     for score, idx in zip(scores[0], indices[0]):
         row = meta.iloc[idx]
+        raw_issue = row.get("issue_date")
+        issue_date = "" if (raw_issue is None or pd.isna(raw_issue)) else str(raw_issue).strip()
+        title = str(row["doc_title"])
+        if "số Không số" in title:
+            yr = issue_date[-4:] if len(issue_date) >= 4 and issue_date[-4:].isdigit() else (issue_date[:4] if len(issue_date) >= 4 and issue_date[:4].isdigit() else "")
+            title = title.replace("số Không số", f"(năm {yr}, không số hiệu)" if yr else "(không số hiệu)")
+        dieu_raw = "" if pd.isna(row["dieu_so"]) else str(row["dieu_so"]).strip()
+        dieu = dieu_raw[:-2] if dieu_raw.endswith(".0") and dieu_raw[:-2].isdigit() else dieu_raw
+        k_val = row.get("khoan_so")
+        k_raw = "" if (k_val is None or pd.isna(k_val)) else str(k_val).strip()
+        khoan = (k_raw[:-2] if k_raw.endswith(".0") and k_raw[:-2].isdigit() else k_raw) or None
         results.append({
             "score": float(score),
-            "doc_title": row["doc_title"],
-            "dieu_so": row["dieu_so"],
-            "khoan_so": row.get("khoan_so"),
+            "doc_title": title,
+            "dieu_so": dieu,
+            "khoan_so": khoan,
             "text": row["text"],
         })
     return results
@@ -79,7 +90,7 @@ def build_context(chunks) -> str:
     """Ghép các chunk truy xuất được thành ngữ cảnh cho LLM — bước Augmentation."""
     parts = []
     for i, c in enumerate(chunks, start=1):
-        khoan = f", Khoản {c['khoan_so']}" if pd.notna(c.get("khoan_so")) else ""
+        khoan = f", Khoản {c['khoan_so']}" if c.get("khoan_so") else ""
         parts.append(
             f"[Đoạn {i}] Nguồn: {c['doc_title']}, Điều {c['dieu_so']}{khoan}\n{c['text']}"
         )
@@ -121,7 +132,7 @@ def main():
 
     print(f"Đã truy xuất {len(chunks)} đoạn liên quan:")
     for c in chunks:
-        khoan = f" Khoản {c['khoan_so']}" if pd.notna(c.get("khoan_so")) else ""
+        khoan = f" Khoản {c['khoan_so']}" if c.get("khoan_so") else ""
         print(f"  - {c['doc_title']} — Điều {c['dieu_so']}{khoan} (score={c['score']:.3f})")
 
     print("\nĐang sinh câu trả lời...\n")

@@ -406,7 +406,7 @@ export function Sidebar({
             <div className="text-xs font-medium text-slate-600">Chunks Điều/Khoản</div>
           </div>
           <div className="rounded-xl border border-slate-200 bg-white p-2.5 shadow-xs">
-            <div className="text-lg font-extrabold text-slate-900">43,478</div>
+            <div className="text-lg font-extrabold text-slate-900">43,476</div>
             <div className="text-xs font-medium text-slate-600">Liên kết hiệu lực</div>
           </div>
           <div className="rounded-xl border border-slate-200 bg-white p-2.5 shadow-xs">

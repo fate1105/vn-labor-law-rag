@@ -45,22 +45,21 @@ OUTPUT_PATH = "data/processed/relationships_clean.csv"
 REL_MAP = {
     # === THAY_THE ===
     "Thay thế":                              ("THAY_THE",   "OUTGOING"),
-    "Hợp nhất":                              ("THAY_THE",   "OUTGOING"),
 
     # === SUA_DOI ===
     "Sửa đổi, bổ sung":                     ("SUA_DOI",    "OUTGOING"),
     "Đính chính":                            ("SUA_DOI",    "OUTGOING"),
-    "Văn bản được sửa đổi":                 ("SUA_DOI",    "INCOMING"),  # doc_id bị sửa đổi
-    "Văn bản sửa đổi":                      ("SUA_DOI",    "OUTGOING"),  # doc_id đi sửa đổi
-    "Văn bản được bổ sung":                 ("SUA_DOI",    "INCOMING"),  # doc_id bị bổ sung
-    "Văn bản bổ sung":                      ("SUA_DOI",    "OUTGOING"),  # doc_id đi bổ sung
+    "Văn bản được sửa đổi":                 ("SUA_DOI",    "OUTGOING"),  # doc_id tác động lên other_doc_id bị sửa đổi
+    "Văn bản sửa đổi":                      ("SUA_DOI",    "INCOMING"),  # other_doc_id là văn bản sửa đổi tác động lên doc_id
+    "Văn bản được bổ sung":                 ("SUA_DOI",    "OUTGOING"),
+    "Văn bản bổ sung":                      ("SUA_DOI",    "INCOMING"),
 
     # === BAI_BO (bãi bỏ / đình chỉ / hết hiệu lực) ===
     "Bãi bỏ":                               ("BAI_BO",     "OUTGOING"),
-    "Văn bản quy định hết hiệu lực":        ("BAI_BO",     "OUTGOING"),
-    "Văn bản hết hiệu lực":                 ("BAI_BO",     "INCOMING"),  # doc_id bị hết hiệu lực
-    "Văn bản quy định hết hiệu lực 1 phần": ("BAI_BO",     "OUTGOING"),
-    "Văn bản bị hết hiệu lực 1 phần":      ("BAI_BO",     "INCOMING"),
+    "Văn bản quy định hết hiệu lực":        ("BAI_BO",     "INCOMING"),  # other_doc_id quy định doc_id hết hiệu lực
+    "Văn bản hết hiệu lực":                 ("BAI_BO",     "OUTGOING"),  # doc_id làm other_doc_id hết hiệu lực
+    "Văn bản quy định hết hiệu lực 1 phần": ("BAI_BO",     "INCOMING"),  # other_doc_id làm doc_id hết hiệu lực 1 phần
+    "Văn bản bị hết hiệu lực 1 phần":      ("BAI_BO",     "OUTGOING"),  # doc_id làm other_doc_id hết hiệu lực 1 phần
     "Đình chỉ thi hành":                    ("BAI_BO",     "OUTGOING"),
     "Tạm ngưng hiệu lực":                   ("BAI_BO",     "OUTGOING"),
     "Văn bản đình chỉ":                     ("BAI_BO",     "OUTGOING"),
@@ -69,6 +68,7 @@ REL_MAP = {
     "Văn bản bị đình chỉ 1 phần":          ("BAI_BO",     "INCOMING"),
 
     # === DAN_CHIEU ===
+    "Hợp nhất":                              ("DAN_CHIEU",  "OUTGOING"),  # Văn bản hợp nhất chỉ tổng hợp tham khảo, không bãi bỏ văn bản gốc
     "Dẫn chiếu":                            ("DAN_CHIEU",  "OUTGOING"),
     "Căn cứ":                               ("DAN_CHIEU",  "OUTGOING"),
     "Văn bản dẫn chiếu":                    ("DAN_CHIEU",  "OUTGOING"),

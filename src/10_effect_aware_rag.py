@@ -45,6 +45,8 @@ _spec = importlib.util.spec_from_file_location(
 _mod = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_mod)
 get_checker = _mod.get_checker
+format_display_title = _mod.format_display_title
+clean_num_label = _mod.clean_num_label
 
 EMBED_MODEL_NAME = "bkai-foundation-models/vietnamese-bi-encoder"
 LLM_MODEL_NAME   = "gemini-2.5-flash"
@@ -81,12 +83,14 @@ def retrieve(query: str, top_k: int = TOP_K_DEFAULT) -> list[dict]:
     chunks = []
     for score, idx in zip(scores[0], indices[0]):
         row = meta.iloc[idx]
+        raw_issue = row.get("issue_date")
+        issue_date = "" if (raw_issue is None or pd.isna(raw_issue)) else str(raw_issue).strip()
         chunks.append({
             "score":      float(score),
             "doc_id":     str(row["doc_id"]),
-            "doc_title":  row["doc_title"],
-            "dieu_so":    row["dieu_so"],
-            "khoan_so":   row.get("khoan_so"),
+            "doc_title":  format_display_title(str(row["doc_title"]), issue_date),
+            "dieu_so":    clean_num_label(row["dieu_so"]) or "",
+            "khoan_so":   clean_num_label(row.get("khoan_so")),
             "text":       row["text"],
             "matched_group": row.get("matched_group", ""),
         })
@@ -124,7 +128,7 @@ def print_effect_summary(enriched_chunks: list[dict]):
     for i, c in enumerate(enriched_chunks, 1):
         level = c.get("effect_level", "?")
         score = c.get("score", 0)
-        khoan = f" K{c['khoan_so']}" if pd.notna(c.get("khoan_so")) else ""
+        khoan = f" K{c['khoan_so']}" if c.get("khoan_so") else ""
         icon = {"OK": "✅", "WARNING": "⚠️ ", "DANGER": "🔴", "UNKNOWN": "❓"}.get(level, "  ")
         src = f"{c['doc_title'][:35]}... Đ{c['dieu_so']}{khoan}"
         print(f"  {i:<3} {icon}{level:<6} {score:.3f}  {src}")

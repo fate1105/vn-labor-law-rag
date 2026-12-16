@@ -57,6 +57,8 @@ _spec = importlib.util.spec_from_file_location(
 _mod = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_mod)
 get_checker = _mod.get_checker
+format_display_title = _mod.format_display_title
+clean_num_label = _mod.clean_num_label
 
 # Đường dẫn tài nguyên
 INDEX_PATH = PROJECT_ROOT / "data" / "index" / "faiss.index"
@@ -201,16 +203,24 @@ class RAGService:
         chunks = []
         for score, idx in zip(scores[0], indices[0]):
             row = self.meta_records[idx]
+            did = str(row["doc_id"])
+            raw_issue = row.get("issue_date")
+            issue_date = "" if (raw_issue is None or pd.isna(raw_issue)) else str(raw_issue).strip()
+            raw_title = str(row["doc_title"])
+            doc_info = self.effect_checker._get_doc_info(did)
+            if not issue_date:
+                issue_date = str(doc_info.get("issue_date") or "").strip()
+            src_status = doc_info.get("effect_status") or str(row.get("effect_status_source", "Chưa xác định"))
             chunks.append({
                 "score": float(score),
-                "doc_id": str(row["doc_id"]),
-                "doc_title": str(row["doc_title"]),
-                "dieu_so": str(row["dieu_so"]),
-                "khoan_so": row.get("khoan_so") if pd.notna(row.get("khoan_so")) else None,
+                "doc_id": did,
+                "doc_title": format_display_title(raw_title, issue_date),
+                "dieu_so": clean_num_label(row.get("dieu_so")) or "",
+                "khoan_so": clean_num_label(row.get("khoan_so")),
                 "text": str(row["text"]),
                 "matched_group": str(row.get("matched_group", "")),
-                "issue_date": str(row.get("issue_date", "")),
-                "effect_status_source": str(row.get("effect_status_source", "Chưa xác định")),
+                "issue_date": issue_date,
+                "effect_status_source": src_status,
             })
         return chunks
 
@@ -384,16 +394,21 @@ Câu hỏi: {query}"""
     # ── 5. Tiện ích tra cứu quan hệ & văn bản ────────────────────────────────
 
     def search_docs(self, keyword: str, limit: int = 10) -> List[Dict[str, Any]]:
-        """Tìm kiếm văn bản theo tiêu đề hoặc doc_id từ SQLite."""
+        """Tìm kiếm văn bản trong phạm vi đề tài theo tiêu đề hoặc doc_id từ SQLite."""
         cur = self.db_conn.execute(
             """
-            SELECT doc_id, title, effect_status FROM documents
-            WHERE title LIKE ? OR doc_id = ?
+            SELECT doc_id, title, effect_status, issue_date FROM documents
+            WHERE in_scope = 1 AND (title LIKE ? OR doc_id = ?)
             LIMIT ?
             """,
             (f"%{keyword}%", keyword, limit),
         )
-        return [dict(r) for r in cur.fetchall()]
+        rows = []
+        for r in cur.fetchall():
+            d = dict(r)
+            d["title"] = format_display_title(d.get("title", ""), d.get("issue_date", ""))
+            rows.append(d)
+        return rows
 
     def get_doc_relations(self, doc_id: str) -> Dict[str, Any]:
         """Tra cứu chi tiết trạng thái hiệu lực & chuỗi quan hệ của 1 văn bản."""
@@ -411,9 +426,13 @@ Câu hỏi: {query}"""
         for r in cur.fetchall():
             row = dict(r)
             target_id = row["other_doc_id"] if row["doc_id"] == str(doc_id) else row["doc_id"]
-            t_cur = self.db_conn.execute("SELECT title FROM documents WHERE doc_id = ?", (target_id,))
+            t_cur = self.db_conn.execute("SELECT title, issue_date FROM documents WHERE doc_id = ?", (target_id,))
             t_row = t_cur.fetchone()
-            row["counterpart_title"] = t_row["title"] if t_row else f"(Văn bản ngoài scope ID: {target_id})"
+            row["counterpart_title"] = (
+                format_display_title(t_row["title"], t_row["issue_date"] or "")
+                if t_row
+                else f"(Văn bản ngoài scope ID: {target_id})"
+            )
             rels.append(row)
 
         return {

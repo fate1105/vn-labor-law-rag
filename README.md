@@ -21,9 +21,9 @@ Hệ thống tra cứu, tham mưu và hỗ trợ giải quyết tranh chấp ph�
 ### 1. 🛡️ Cơ Chế Effect-Aware RAG (Nhận Thức Vòng Đời Hiệu Lực)
 - **Vấn đề của RAG truyền thống:** Khi người dùng hỏi về quy định lao động, tìm kiếm ngữ nghĩa thông thường (Cosine Similarity) thường ưu tiên các văn bản cũ có độ tương đồng từ vựng cao (như Nghị định 05/2015/NĐ-CP, Nghị định 44/2013/NĐ-CP) dù các văn bản này **đã hết hiệu lực toàn bộ**, dẫn đến việc LLM tư vấn sai luật.
 - **Giải pháp Effect-Aware:** 
-  - Tích hợp Đồ thị tri thức pháp lý gồm **36,726 đỉnh** và **42,571 cạnh quan hệ** (sửa đổi, bổ sung, thay thế, bãi bỏ, hướng dẫn) kèm **bộ lọc nhiễu thời gian theo `issue_date`** nhằm bỏ qua cạnh thay thế/bãi bỏ ngược chiều thời gian, qua đó phát hiện thêm **118 văn bản `DANGER`** (`87` từ `Còn hiệu lực`, `31` từ `Hết hiệu lực một phần`) ngoài nhãn gốc.
+  - Tích hợp Đồ thị tri thức pháp lý gồm **36,726 đỉnh** và **42,569 cạnh quan hệ** (sửa đổi, bổ sung, thay thế, bãi bỏ, hướng dẫn) đã được **backfill `issue_date` cho 35,735 văn bản ngoài phạm vi**, sửa chiều 4 nhãn bị động từ `vbpl.vn` và kết hợp bộ lọc nhiễu thời gian, qua đó phát hiện thêm **15 văn bản `DANGER`** (`393 → 408`) với độ chính xác `15/15` thuận chiều thời gian.
   - Tự động thẩm định trạng thái qua 4 cấp độ: `OK` (Còn hiệu lực), `WARNING` (Sửa đổi/Cảnh báo), `DANGER` (Bị thay thế/Hết hiệu lực), `UNKNOWN`.
-  - Thuật toán Stable Reranking tự động hạ bậc ưu tiên các đoạn trích dẫn mang nhãn `DANGER` xuống cuối, đẩy văn bản hiện hành lên đầu và gắn cảnh báo tường minh đến người dùng với độ trễ tra cứu cực nhỏ (**0.210 ms/doc** trên SQLite và **0.26 µs/doc** trên bảng băm RAM `O(1)`).
+  - Thuật toán Stable Reranking tự động hạ bậc ưu tiên các đoạn trích dẫn mang nhãn `DANGER` xuống cuối, đẩy văn bản hiện hành lên đầu và gắn cảnh báo tường minh đến người dùng với độ trễ tra cứu cực nhỏ (**0.452 ms/doc** trên SQLite cold lookup và **0.27 µs/doc** trên bảng băm RAM `O(1)`).
 
 ### 2. 🏛️ Phòng Tác Chiến War Room Đa Tác Nhân (Multi-Agent System)
 Mô hình hóa quy trình xử lý công vụ tại cơ quan quản lý lao động qua 5 Agent AI chuyên môn hóa, phối hợp tuần tự và trực quan hóa sinh động:
@@ -36,10 +36,10 @@ Mô hình hóa quy trình xử lý công vụ tại cơ quan quản lý lao đ�
 
 ### 3. 📊 Kết Quả Thực Nghiệm Định Lượng (Benchmark Suite)
 Đánh giá so sánh trực diện giữa **Baseline RAG** và **Effect-Aware RAG** trên bộ dữ liệu kiểm thử chuẩn (Golden Testset 25 câu hỏi tình huống thực tế, cập nhật theo Luật BHXH 41/2024/QH15):
-- **Chỉ số MRR (Mean Reciprocal Rank):** Đạt **0.823** so với **0.650** của Baseline RAG (**+0.173**; đạt **0.857** trên 24 câu hỏi truy xuất hợp lệ khi loại Q08). Riêng nhóm *Luật hiện hành* tăng mạnh từ **0.600** lên **0.933**, trong khi nhóm *Bẫy hiệu lực* cải thiện nhẹ (**0.692 → 0.703**) và `Hit@3` tổng thể giảm nhẹ (**92.0% → 88.0%**) do quy tắc xếp hạng cứng `OK > WARNING`.
-- **Độ chính xác Top-1 (`Hit@1`) & Độ phủ (`Hit@5`):** `Hit@1` đạt **76.0%** (so với **44.0%** của Baseline; đạt **79.2%** trên 24 câu hợp lệ), bảo toàn `Hit@5` ở mức **96.0%** (**100.0%** trên 24 câu hợp lệ).
-- **Lá chắn an toàn pháp lý & Chất lượng câu trả lời (LLM):** Baseline RAG đưa thẳng **73 đoạn trích dẫn hết hiệu lực** vào Top-5 ngữ cảnh mà không có cảnh báo; Effect-Aware RAG giảm xuống **54 đoạn `DANGER`** trong Top-5 và gắn cảnh báo tường minh cho toàn bộ **54 cờ `DANGER`** cùng **58 cờ `WARNING`**. Tỷ lệ câu trả lời có cảnh báo hiệu lực (**Warning Rate**) đạt **100.0% (25/25)** so với **16.0% (4/25)**; độ phủ ý chính (**Fact Coverage**) tăng từ **72.9%** lên **76.1%** (riêng nhóm *Bẫy hiệu lực* tăng **68.2% → 83.5%**).
-- **Ablation Study (`n = 24`):** Khi tắt bộ lọc nhiễu thời gian, `Hit@1` giảm từ **79.2%** xuống **37.5%**, `MRR` giảm từ **0.857** xuống **0.610**, chứng minh vai trò then chốt của bộ lọc theo `issue_date`.
+- **Chỉ số MRR (Mean Reciprocal Rank):** Đạt **0.869** so với **0.650** của Baseline RAG (**+0.219**; đạt **0.906** trên 24 câu hỏi truy xuất hợp lệ khi loại Q08). Riêng nhóm *Luật hiện hành* đạt tuyệt đối **1.000** (tăng từ **0.600**), nhóm *Bẫy hiệu lực* cải thiện từ **0.692 → 0.753**, và `Hit@3` tổng thể giữ ở **88.0%** (vs **92.0%**) do quy tắc xếp hạng cứng `OK > WARNING`.
+- **Độ chính xác Top-1 (`Hit@1`) & Độ phủ (`Hit@5`):** `Hit@1` đạt **84.0%** (so với **44.0%** của Baseline; đạt **87.5%** trên 24 câu hợp lệ), bảo toàn `Hit@5` ở mức **96.0%** (**100.0%** trên 24 câu hợp lệ).
+- **Lá chắn an toàn pháp lý & Chất lượng câu trả lời (LLM):** Baseline RAG đưa thẳng **69 đoạn trích dẫn hết hiệu lực theo metadata** (tổng **73 đoạn** thực tế khi tính thêm 4 đoạn TT 15/2003 chưa cập nhật nhãn) vào Top-5 ngữ cảnh mà không có cảnh báo; Effect-Aware RAG giảm xuống **46 đoạn `DANGER`** trong Top-5 và gắn cảnh báo tường minh cho toàn bộ **46 cờ `DANGER`** cùng **64 cờ `WARNING`** (kiểm định thủ công 125 đoạn Top-5 đạt độ chính xác cấp văn bản **117/125 = 93.6%**). Tỷ lệ câu trả lời có cảnh báo hiệu lực (**Warning Rate**) đạt **96.0% (24/25)** so với **24.0% (6/25)**; độ phủ ý chính (**Fact Coverage**) tăng từ **73.2%** lên **76.5%** (riêng nhóm *Bẫy hiệu lực* tăng **77.2% → 84.7%**).
+- **Ablation Study (`n = 24`):** Khi tắt bộ lọc nhiễu thời gian, `Hit@1` giảm từ **87.5%** xuống **41.7%**, `MRR` giảm từ **0.906** xuống **0.635**, chứng minh vai trò then chốt của bộ lọc theo `issue_date`.
 
 ---
 
@@ -50,7 +50,7 @@ Mô hình hóa quy trình xử lý công vụ tại cơ quan quản lý lao đ�
 - **Chỉ mục vector:** **42,592 chunks** văn bản pháp lý được phân đoạn theo cấu trúc Chương / Điều / Khoản.
 - **Mô hình Embedding:** [`bkai-foundation-models/vietnamese-bi-encoder`](https://huggingface.co/bkai-foundation-models/vietnamese-bi-encoder) (768 chiều, tối ưu cho tiếng Việt).
 - **Chỉ mục tìm kiếm:** FAISS (Facebook AI Similarity Search) chỉ số `IndexFlatIP` (Cosine Similarity chuẩn hóa L2).
-- **Đồ thị quan hệ:** NetworkX DiGraph + SQLite cache lưu trữ 43,478 liên kết phả hệ văn bản.
+- **Đồ thị quan hệ:** NetworkX DiGraph (`36,726` nút, `42,569` cạnh) + SQLite cache lưu trữ `800` văn bản phạm vi + `35,735` văn bản ngoài phạm vi đã backfill `issue_date` và `43,476` liên kết phả hệ văn bản.
 
 ---
 

@@ -35,40 +35,40 @@ Bộ dữ liệu kiểm thử được xây dựng tại `evaluation/golden_test
 
 ### 3. Bảng Kết quả Thực nghiệm Định lượng
 
-Dưới đây là bảng số liệu thu được từ script benchmark tự động trên toàn bộ 25 câu hỏi (đã cập nhật đáp án chuẩn theo Luật BHXH 41/2024/QH15):
+Dưới đây là bảng số liệu thu được từ script benchmark tự động trên toàn bộ 25 câu hỏi (cập nhật đáp án chuẩn theo Luật BHXH 41/2024/QH15, backfill `issue_date` cho 35,735 văn bản ngoài phạm vi, sửa chiều 4 nhãn bị động `vbpl.vn` và hiệu chỉnh `175027`):
 
 | Nhóm câu hỏi | Số câu | Base Hit@1 | Eff Hit@1 | Base Hit@3 | Eff Hit@3 | Base MRR | Eff MRR | $\Delta$ MRR | Base Outdated | Eff DANGER | Eff WARNING |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Bẫy hiệu lực (`repealed_trap`)** | 10 | 60.0% | 60.0% | 80.0% | 80.0% | 0.692 | **0.703** | $+0.012$ | 27 | **20** | 21 |
-| **Luật hiện hành (`active_current`)** | 10 | 30.0% | **90.0%** | 100.0% | 100.0% | 0.600 | **0.933** | **$+0.333$** | 33 | **25** | 25 |
+| **Bẫy hiệu lực (`repealed_trap`)** | 10 | 60.0% | **70.0%** | 80.0% | 80.0% | 0.692 | **0.753** | $+0.062$ | 26 | **16** | 23 |
+| **Luật hiện hành (`active_current`)** | 10 | 30.0% | **100.0%** | 100.0% | 100.0% | 0.600 | **1.000** | **$+0.400$** | 30 | **21** | 29 |
 | **Dẫn chiếu (`guidance_cross_ref`)** | 5 | 40.0% | **80.0%** | 100.0% | 80.0% | 0.667 | **0.840** | **$+0.173$** | 13 | **9** | 12 |
-| **TỔNG THỂ (n = 25)** | **25** | **44.0%** | **76.0%** | **92.0%** | **88.0%** | **0.650** | **0.823** | **$+0.173$** | **73** | **54** | **58** |
-| **TỔNG THỂ hợp lệ (n = 24, loại Q08)** | **24** | **45.8%** | **79.2%** | **95.8%** | **91.7%** | **0.677** | **0.857** | **$+0.180$** | **72** | **53** | **58** |
+| **TỔNG THỂ (n = 25)** | **25** | **44.0%** | **84.0%** | **92.0%** | **88.0%** | **0.650** | **0.869** | **$+0.219$** | **69** | **46** | **64** |
+| **TỔNG THỂ hợp lệ (n = 24, loại Q08)** | **24** | **45.8%** | **87.5%** | **95.8%** | **91.7%** | **0.677** | **0.906** | **$+0.228$** | **68** | **46** | **64** |
 
 **Đánh giá chất lượng câu trả lời sinh ra (LLM Generation, `n = 25` và `n = 24`):**
 
 | Nhóm câu hỏi | Số câu | Base FactCov | Eff FactCov | Base WarnRate | Eff WarnRate |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Bẫy hiệu lực (`repealed_trap`)** | 10 | 68.2% | **83.5%** | 20.0% | **100.0%** |
-| **Luật hiện hành (`active_current`)** | 10 | **85.8%** | 80.8% | 10.0% | **100.0%** |
-| **Dẫn chiếu (`guidance_cross_ref`)** | 5 | **56.7%** | 51.7% | 20.0% | **100.0%** |
-| **TỔNG THỂ (n = 25)** | **25** | **72.9%** | **76.1%** | **16.0% (4/25)** | **100.0% (25/25)** |
-| **TỔNG THỂ hợp lệ (n = 24, loại Q08)** | **24** | **76.0%** | **77.2%** | **16.7%** | **100.0%** |
+| **Bẫy hiệu lực (`repealed_trap`)** | 10 | 77.2% | **84.7%** | 10.0% | **100.0%** |
+| **Luật hiện hành (`active_current`)** | 10 | **82.5%** | 80.8% | 40.0% | **100.0%** |
+| **Dẫn chiếu (`guidance_cross_ref`)** | 5 | 46.7% | **51.7%** | 20.0% | **80.0%** |
+| **TỔNG THỂ (n = 25)** | **25** | **73.2%** | **76.5%** | **24.0% (6/25)** | **96.0% (24/25)** |
+| **TỔNG THỂ hợp lệ (n = 24, loại Q08)** | **24** | **76.3%** | **77.6%** | **25.0%** | **95.8%** |
 
 #### 3.1. Nghiên cứu cắt bỏ thành phần (Ablation Study, `n = 24` câu hợp lệ)
 
 | Cấu hình thử nghiệm | Hit@1 | Hit@3 | Hit@5 | MRR | DANGER trong Top-5 | Ghi chú cơ chế |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| 1. Baseline (Top-5, không đồ thị) | 45.8% | 95.8% | 100.0% | 0.677 | 72 (không cảnh báo) | Truy xuất ngữ nghĩa thuần túy |
-| 2. Top-7 + Gắn nhãn (không Rerank) | 45.8% | 95.8% | 100.0% | 0.677 | 72 (có cảnh báo) | Thêm cảnh báo + 43 `WARNING`, chưa đổi thứ hạng |
-| 3. Top-5 + Stable Rerank (không mở Top-7) | **79.2%** | **100.0%** | 100.0% | **0.875** | 72 (có cảnh báo) | Tái xếp hạng nội bộ Top-5 + 43 `WARNING` |
-| 4. Top-7 + Stable Rerank (**Tắt bộ lọc nhiễu**) | 37.5% | 87.5% | 100.0% | 0.610 | 112 (có cảnh báo) | Gán oan văn bản mới bởi cạnh ngược `THAY_THE`/`BAI_BO` |
-| 5. **Effect-Aware Full (Top-7 + Lọc nhiễu + Rerank)** | **79.2%** | 91.7% | 100.0% | **0.857** | **53 (có cảnh báo)** | Cân bằng tốt giữa kéo Top-1 (+33.4% vs Baseline) & giảm 26.4% `DANGER` (kèm 58 `WARNING`) |
+| 1. Baseline (Top-5, không đồ thị) | 45.8% | 95.8% | 100.0% | 0.677 | 0 (trong 68 đoạn cũ) | Truy xuất ngữ nghĩa thuần túy |
+| 2. Top-7 + Gắn nhãn (không Rerank) | 45.8% | 95.8% | 100.0% | 0.677 | 68 (có cảnh báo) | Thêm cảnh báo + 47 `WARNING`, chưa đổi thứ hạng |
+| 3. Top-5 + Stable Rerank (không mở Top-7) | **87.5%** | **100.0%** | 100.0% | **0.924** | 68 (có cảnh báo) | Tái xếp hạng nội bộ Top-5 + 47 `WARNING` |
+| 4. Top-7 + Stable Rerank (**Tắt bộ lọc nhiễu**) | 41.7% | 83.3% | 100.0% | 0.635 | 101 (có cảnh báo) | Gán oan văn bản mới bởi cạnh ngược `THAY_THE`/`BAI_BO` |
+| 5. **Effect-Aware Full (Top-7 + Lọc nhiễu + Rerank)** | **87.5%** | 91.7% | 100.0% | **0.906** | **46 (có cảnh báo)** | Cân bằng tốt giữa kéo Top-1 (+41.7% vs Baseline) & giảm 32.4% `DANGER` (kèm 64 `WARNING`) |
 
-#### 3.2. Kiểm định đồ thị & Bộ lọc nhiễu thời gian (`30/118` mẫu & hiệu năng)
-* **Ma trận chuyển đổi trên 800 văn bản:** Từ `348` văn bản gốc `Còn hiệu lực` → `231 OK`, `30 WARNING`, `87 DANGER`; từ `52` văn bản `Hết hiệu lực một phần` → `21 WARNING`, `31 DANGER`. Tổng cộng đồ thị phát hiện thêm **118 văn bản `DANGER`** (`394 → 512`).
-* **Kiểm tra chéo ngẫu nhiên `30/118` văn bản `DANGER` mới (`seed = 42`):** **6/30 (20.0%)** là cạnh thuận thời gian hợp lệ (`source_issue_date >= target_issue_date`); **24/30 (80.0%)** còn lại xuất phát từ các văn bản ngoài phạm vi 800 bản không có trường `issue_date` trong bảng `documents` (được giữ thận trọng ở mức `DANGER` để tránh lọt văn bản lỗi thời).
-* **Độ trễ kiểm tra hiệu lực:** SQLite đạt **0.210 ms/doc**; bộ nhớ đệm RAM `O(1)` đạt **0.26 µs/doc** (`0.00026 ms`).
+#### 3.2. Kiểm định đồ thị & Bộ lọc nhiễu thời gian (`15/15` văn bản mới & hiệu năng)
+* **Ma trận chuyển đổi trên 800 văn bản:** Từ `349` văn bản gốc `Còn hiệu lực` → `321 OK`, `20 WARNING`, `8 DANGER`; từ `52` văn bản `Hết hiệu lực một phần` → `45 WARNING`, `7 DANGER`; `390` `Hết hiệu lực toàn bộ` → `390 DANGER`; `3` `Không còn phù hợp` → `3 DANGER`; `1` `Chưa có hiệu lực` → `1 WARNING`; `5` `Chưa xác định` → `5 UNKNOWN`. Tổng cộng đồ thị phát hiện thêm **15 văn bản `DANGER`** (`393 → 408`).
+* **Kiểm tra toàn bộ `15/15` văn bản `DANGER` mới:** **15/15 (100.0%)** đều xuất phát từ cạnh thuận thời gian (`source_issue_date >= target_issue_date`), gồm `12/15` bị bãi bỏ/thay thế toàn bộ và `3/15` thông tư sửa đổi thiếu nhãn `"1 phần"`. Sau khi backfill `issue_date` cho `35,735` văn bản ngoài phạm vi, không còn cạnh khuyết ngày nào leo thang sai sang `DANGER`.
+* **Độ trễ kiểm tra hiệu lực (đo trên 100 văn bản):** SQLite cold lookup đạt **0.452 ms/doc**; bộ nhớ đệm RAM `O(1)` đạt **0.27 µs/doc**.
 
 #### 3.3. Đánh giá Phòng tác chiến Đa tác nhân (War Room Evaluation, `war_room_eval.json`)
 
@@ -84,21 +84,21 @@ Dưới đây là bảng số liệu thu được từ script benchmark tự đ�
 
 ### 4. Phân tích Chi tiết Kết quả Thực nghiệm
 
-#### 4.1. Năng lực Tái xếp hạng (Ranking Improvement — MRR tăng từ 0.650 lên 0.823)
+#### 4.1. Năng lực Tái xếp hạng (Ranking Improvement — MRR tăng từ 0.650 lên 0.869)
 * Ở hệ thống Baseline RAG, khi người dùng hỏi các câu hỏi hiện hành (ví dụ: *Q12 về số ngày phép năm*, *Q13 về thâm niên tăng phép*, *Q15 về lương làm việc ban đêm*, *Q18 về kỷ luật lao động*), tìm kiếm FAISS thuần túy bị nhiễu bởi các điều khoản của Bộ luật Lao động 2012 cũ có độ tương đồng từ ngữ cao, đẩy văn bản hiện hành (BLLĐ 2019) xuống vị trí rank 2 hoặc rank 3 (khiến MRR nhóm này chỉ đạt **0.600**, Hit@1 đạt **30.0%**).
-* Khi qua mô-đun **Effect-Aware RAG**, cơ chế xếp hạng ưu tiên (`OK` > `WARNING` > `UNKNOWN` > `DANGER`) đã đẩy các đoạn của BLLĐ 2012 xuống cuối khi có đoạn thay thế và nâng BLLĐ 2019 lên vị trí Top 1. Do đó, chỉ số **MRR của nhóm Luật hiện hành tăng từ 0.600 lên 0.933 (+0.333)** và Hit@1 tăng lên **90.0%**.
-* Tuy nhiên, nhóm *Bẫy hiệu lực* mới chỉ cải thiện nhẹ (MRR 0.692 → 0.703) và Hit@3 tổng thể giảm nhẹ từ 92.0% xuống 88.0% do quy tắc xếp hạng cứng `OK > WARNING` đẩy Thông tư 15/2003/TT-BLĐTBXH (gắn nhãn OK trên dữ liệu gốc) lên trước BLLĐ 2019 (nhãn WARNING) ở Q07 và Q22.
+* Khi qua mô-đun **Effect-Aware RAG**, cơ chế xếp hạng ưu tiên (`OK` > `WARNING` > `UNKNOWN` > `DANGER`) đã đẩy các đoạn của BLLĐ 2012 xuống cuối khi có đoạn thay thế và nâng văn bản hiện hành lên vị trí Top 1 ở **10/10 câu hỏi**. Do đó, chỉ số **MRR của nhóm Luật hiện hành tăng từ 0.600 lên 1.000 (+0.400)** và Hit@1 đạt **100.0%**.
+* Nhóm *Bẫy hiệu lực* cải thiện từ MRR **0.692 → 0.753 (+0.062)** (Hit@1 từ **60.0% → 70.0%**), tuy nhiên Hit@3 tổng thể giảm nhẹ từ **92.0% → 88.0%** do quy tắc xếp hạng cứng `OK > WARNING` đẩy Thông tư 15/2003/TT-BLĐTBXH (gắn nhãn OK trên dữ liệu gốc) lên trước BLLĐ 2019 (nhãn WARNING) ở Q07 và Q22.
 
 ![Biểu đồ MRR](figures/fig3_mrr_by_category.png)
 
 #### 4.2. "Lá chắn an toàn pháp lý" (Legal Safety Shield)
-* **Baseline RAG gặp rủi ro nghiêm trọng:** Trong 25 câu hỏi (125 đoạn Top-5), có tới **73 đoạn văn bản hết hiệu lực (58.4%)** được đưa thẳng vào context của LLM mà không có bất kỳ nhãn nhận diện nào.
-* **Effect-Aware RAG gắn cảnh báo tường minh:** Hệ thống giảm số đoạn hết hiệu lực trong Top-5 từ **73 xuống 54 (-26.0%)** nhờ đẩy xuống hạng #6–#7 khi có đoạn an toàn thay thế, đồng thời gắn nhãn cảnh báo tường minh cho toàn bộ **54 đoạn mức DANGER** cùng **58 đoạn mức WARNING**, đưa số đoạn hết hiệu lực *không cảnh báo* từ **73 xuống còn 0**.
+* **Baseline RAG gặp rủi ro nghiêm trọng:** Trong 25 câu hỏi (125 đoạn Top-5), có **69 đoạn văn bản hết hiệu lực theo metadata CSDL** (tương đương 55.2%, và **73 đoạn** nếu tính thêm 4 đoạn của Thông tư 15/2003/TT-BLĐTBXH chưa cập nhật nhãn) được đưa thẳng vào context của LLM mà không có bất kỳ nhãn nhận diện nào.
+* **Effect-Aware RAG gắn nhãn cảnh báo tường minh & kiểm định thủ công 125 đoạn:** Hệ thống giảm số đoạn `DANGER` trong Top-5 từ **69 xuống 46 (-33.3%)** nhờ đẩy xuống hạng #6–#7 khi có đoạn an toàn thay thế, đồng thời gắn nhãn tường minh cho toàn bộ **46 đoạn mức `DANGER`** cùng **64 đoạn mức `WARNING`**. Kết quả kiểm định thủ công toàn bộ 125 đoạn Top-5 đạt độ chính xác cấp văn bản **117/125 (93.6%)**, trong đó **46/46 `DANGER`** đúng thực tế (`0` báo động giả), riêng **8/125 (6.4%)** đoạn sót cảnh báo đều thuộc Thông tư 15/2003/TT-BLĐTBXH (`19840`) ở Q07 và Q22.
 
 ![Biểu đồ Rủi ro Pháp lý](figures/fig2_safety_risk_comparison.png)
 
 #### 4.3. Tổng quan Năng lực Truy xuất (Retrieval Performance)
-* Trên 25 câu hỏi, Hit@1 tăng từ **44.0%** lên **76.0%** (+32.0 điểm phần trăm), MRR tăng từ **0.650** lên **0.823** (+0.173), Hit@5 giữ ở mức **96.0%** (đạt **100.0%** trên 24 câu hỏi hợp lệ khi loại Q08).
+* Trên 25 câu hỏi, Hit@1 tăng từ **44.0%** lên **84.0%** (+40.0 điểm phần trăm), MRR tăng từ **0.650** lên **0.869** (+0.219), Hit@5 giữ ở mức **96.0%** (đạt **100.0%** trên 24 câu hỏi hợp lệ khi loại Q08).
 
 ![Biểu đồ Tổng quan Retrieval](figures/fig1_retrieval_metrics.png)
 
@@ -107,4 +107,4 @@ Dưới đây là bảng số liệu thu được từ script benchmark tự đ�
 ### 5. Kết luận Thực nghiệm cho Đồ án Tốt nghiệp
 
 1. **Tính cấp thiết khoa học:** Vector similarity đơn thuần không phân biệt được văn bản còn hiệu lực hay đã hết hiệu lực khi chúng có cùng ngữ nghĩa chuyên môn.
-2. **Hiệu quả và giới hạn của giải pháp đề xuất:** Việc tích hợp Đồ thị quan hệ pháp luật (Legal Knowledge Graph) kết hợp bộ quy tắc lọc nhiễu thời gian và tái xếp hạng ổn định (`EffectChecker`) giúp **tăng MRR tổng thể từ 0.650 lên 0.823** (0.857 với $n=24$), **tăng Hit@1 từ 44.0% lên 76.0%** và **đưa tỷ lệ câu trả lời có cảnh báo hiệu lực lên 100.0%**, đồng thời chỉ ra cần nâng cấp sang hàm xếp hạng trọng số lai để khắc phục các trường hợp ngoại lệ do xếp hạng cứng `OK > WARNING`.
+2. **Hiệu quả và giới hạn của giải pháp đề xuất:** Việc tích hợp Đồ thị quan hệ pháp luật (Legal Knowledge Graph) kết hợp bộ quy tắc lọc nhiễu thời gian và tái xếp hạng ổn định (`EffectChecker`) giúp **tăng MRR tổng thể từ 0.650 lên 0.869** (**0.906** với $n=24$), **tăng Hit@1 từ 44.0% lên 84.0%**, **tăng tỷ lệ câu trả lời có cảnh báo hiệu lực lên 96.0% (24/25)** và giữ độ chính xác cấp văn bản trên 125 đoạn Top-5 ở mức **93.6%**, đồng thời chỉ ra cần nâng cấp sang hàm xếp hạng trọng số lai để khắc phục các trường hợp ngoại lệ do xếp hạng cứng `OK > WARNING` và bổ sung nhãn cho thông tư hết hiệu lực ngầm.

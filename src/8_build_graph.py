@@ -31,6 +31,7 @@ import networkx as nx
 
 REL_PATH = "data/processed/relationships_clean.csv"
 DOCS_PATH = "data/raw/filtered_documents.csv"
+RAW_META_PATH = "data/raw/metadata.parquet"
 GRAPH_DIR = "data/graph"
 GRAPH_PICKLE = os.path.join(GRAPH_DIR, "legal_graph.gpickle")
 GRAPH_DB = os.path.join(GRAPH_DIR, "legal_graph.db")
@@ -38,46 +39,89 @@ GRAPH_DB = os.path.join(GRAPH_DIR, "legal_graph.db")
 # Loại quan hệ ảnh hưởng hiệu lực — dùng để cảnh báo trong Effect-Aware RAG
 EFFECT_REL_TYPES = {"THAY_THE", "BAI_BO", "SUA_DOI"}
 
+# Đính chính lỗi gắn nhãn nguồn vbpl.vn cho đạo luật gốc đang có hiệu lực
+VERIFIED_STATUS_OVERRIDES = {
+    "175027": "Còn hiệu lực",  # Luật BHXH số 41/2024/QH15 (hiệu lực từ 01/07/2025)
+}
+# Cạnh nhiễu đã xác minh sai quan hệ thay thế/bãi bỏ trên nguồn dữ liệu thô
+VERIFIED_FALSE_EFFECT_EDGES = {
+    ("179273", "175027"),  # Luật Việc làm 74/2025 không thay thế/bãi bỏ Luật BHXH 41/2024
+    ("175027", "179273"),
+}
 
-def build_graph(docs: pd.DataFrame, rels: pd.DataFrame) -> nx.DiGraph:
+
+def load_external_metadata(in_scope_ids: set[str], rels: pd.DataFrame) -> dict[str, dict]:
+    """Lấy title, issue_date và effect_status cho các nút ngoại vi từ metadata.parquet."""
+    ext_ids = (set(rels["doc_id"].astype(str)) | set(rels["other_doc_id"].astype(str))) - in_scope_ids
+    if not ext_ids or not os.path.exists(RAW_META_PATH):
+        return {}
+    meta = pd.read_parquet(
+        RAW_META_PATH,
+        columns=["id", "title", "ngay_ban_hanh", "tinh_trang_hieu_luc"],
+    )
+    meta["id_str"] = meta["id"].astype(str)
+    sub = meta[meta["id_str"].isin(ext_ids)]
+    out: dict[str, dict] = {}
+    for _, r in sub.iterrows():
+        did = r["id_str"]
+        out[did] = {
+            "title": "" if pd.isna(r["title"]) else str(r["title"]),
+            "effect_status": "Chưa xác định" if pd.isna(r["tinh_trang_hieu_luc"]) else str(r["tinh_trang_hieu_luc"]),
+            "issue_date": "" if pd.isna(r["ngay_ban_hanh"]) else str(r["ngay_ban_hanh"]),
+        }
+    return out
+
+
+def build_graph(docs: pd.DataFrame, rels: pd.DataFrame, ext_meta: dict[str, dict]) -> nx.DiGraph:
     """Xây dựng DiGraph: node là văn bản, edge là quan hệ có chiều."""
     G = nx.DiGraph()
 
     # Thêm nodes — tất cả văn bản trong filtered_documents
     for _, row in docs.iterrows():
+        did = str(row["doc_id"])
+        status = VERIFIED_STATUS_OVERRIDES.get(did, str(row.get("effect_status_source", "Chưa xác định")))
         G.add_node(
-            str(row["doc_id"]),
+            did,
             title=str(row.get("title", "")),
-            effect_status=str(row.get("effect_status_source", "Chưa xác định")),
+            effect_status=status,
             matched_group=str(row.get("matched_group", "")),
             issue_date=str(row.get("issue_date", "")),
             in_scope=True,
         )
 
-    # Thêm edges từ relationships_clean
+    # Thêm edges từ relationships_clean (giữ cạnh có importance cao nhất nếu trùng cặp node)
     for _, row in rels.iterrows():
         src = str(row["doc_id"])
         dst = str(row["other_doc_id"])
 
-        # Đảm bảo node tồn tại (có thể other_doc_id không trong filtered_docs)
-        if src not in G:
-            G.add_node(src, in_scope=False)
-        if dst not in G:
-            G.add_node(dst, in_scope=False)
+        for nid in (src, dst):
+            if nid not in G:
+                em = ext_meta.get(nid, {})
+                G.add_node(
+                    nid,
+                    title=em.get("title", ""),
+                    effect_status=VERIFIED_STATUS_OVERRIDES.get(nid, em.get("effect_status", "Chưa xác định")),
+                    issue_date=em.get("issue_date", ""),
+                    in_scope=False,
+                )
+
+        imp = int(row["importance"])
+        if G.has_edge(src, dst) and G[src][dst].get("importance", 0) >= imp:
+            continue
 
         G.add_edge(
             src, dst,
             rel_type=row["rel_type"],
             direction=row["direction"],
-            importance=int(row["importance"]),
+            importance=imp,
             relationship_raw=row.get("relationship", ""),
         )
 
     return G
 
 
-def save_to_sqlite(rels: pd.DataFrame, docs: pd.DataFrame):
-    """Lưu danh sách văn bản và quan hệ vào SQLite để truy vấn nhanh."""
+def save_to_sqlite(rels: pd.DataFrame, docs: pd.DataFrame, ext_meta: dict[str, dict]):
+    """Lưu văn bản (cả trong phạm vi lẫn nút ngoại vi có metadata) và quan hệ vào SQLite."""
     conn = sqlite3.connect(GRAPH_DB)
     c = conn.cursor()
 
@@ -93,17 +137,37 @@ def save_to_sqlite(rels: pd.DataFrame, docs: pd.DataFrame):
             in_scope INTEGER DEFAULT 1
         )
     """)
+    in_scope_ids = set(docs["doc_id"].astype(str))
     for _, row in docs.iterrows():
+        did = str(row["doc_id"])
+        status = VERIFIED_STATUS_OVERRIDES.get(did, str(row.get("effect_status_source", "")))
         c.execute(
             "INSERT OR REPLACE INTO documents VALUES (?,?,?,?,?,?)",
             (
-                str(row["doc_id"]),
+                did,
                 str(row.get("title", "")),
-                str(row.get("effect_status_source", "")),
+                status,
                 str(row.get("matched_group", "")),
                 str(row.get("issue_date", "")),
                 1,
             )
+        )
+
+    ext_ids = (set(rels["doc_id"].astype(str)) | set(rels["other_doc_id"].astype(str))) - in_scope_ids
+    for did in ext_ids:
+        em = ext_meta.get(did)
+        if not em:
+            continue
+        c.execute(
+            "INSERT OR REPLACE INTO documents VALUES (?,?,?,?,?,?)",
+            (
+                did,
+                em.get("title", ""),
+                VERIFIED_STATUS_OVERRIDES.get(did, em.get("effect_status", "Chưa xác định")),
+                "external",
+                em.get("issue_date", ""),
+                0,
+            ),
         )
 
     # Bảng relationships
@@ -227,12 +291,26 @@ def main():
     rels = pd.read_csv(REL_PATH, encoding="utf-8-sig")
     print(f"Quan hệ: {len(rels):,}")
 
+    # Loại bỏ cạnh nhiễu hiệu lực đã xác minh sai trên nguồn thô
+    is_false_effect = rels.apply(
+        lambda r: (str(r["doc_id"]), str(r["other_doc_id"])) in VERIFIED_FALSE_EFFECT_EDGES
+        and r["rel_type"] in EFFECT_REL_TYPES,
+        axis=1,
+    )
+    if is_false_effect.any():
+        rels = rels[~is_false_effect].copy()
+        print(f"Đã lọc {int(is_false_effect.sum())} cạnh nhiễu đã xác minh sai.")
+
     print("Đang đọc filtered_documents.csv...")
     docs = pd.read_csv(DOCS_PATH, encoding="utf-8-sig")
-    print(f"Văn bản: {len(docs):,}")
+    print(f"Văn bản trong phạm vi: {len(docs):,}")
+
+    in_scope_ids = set(docs["doc_id"].astype(str))
+    ext_meta = load_external_metadata(in_scope_ids, rels)
+    print(f"Đã nạp metadata cho {len(ext_meta):,} nút ngoại vi từ metadata.parquet.")
 
     print("\nĐang xây dựng đồ thị NetworkX...")
-    G = build_graph(docs, rels)
+    G = build_graph(docs, rels, ext_meta)
     print_graph_stats(G)
 
     # Lưu đồ thị
@@ -242,7 +320,7 @@ def main():
     print(f"Đồ thị lưu tại: {GRAPH_PICKLE}")
 
     print("Đang lưu vào SQLite...")
-    save_to_sqlite(rels, docs)
+    save_to_sqlite(rels, docs, ext_meta)
 
     # Demo truy vết nếu truyền doc_id qua command line
     if len(sys.argv) > 1:
