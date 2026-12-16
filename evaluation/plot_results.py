@@ -3,16 +3,14 @@ SCRIPT VẼ BIỂU ĐỒ BÁO CÁO THỰC NGHIỆM ĐỒ ÁN TỐT NGHIỆP
 Vẽ các biểu đồ trực quan hóa so sánh Baseline RAG vs Effect-Aware RAG từ kết quả benchmark.
 """
 
-import json
 import sys
-import io
 import pathlib
 
 # Cấu hình UTF-8 cho console Windows
-if hasattr(sys.stdout, "buffer"):
-    sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
-if hasattr(sys.stderr, "buffer"):
-    sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding="utf-8")
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8")
 
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -20,7 +18,6 @@ import numpy as np
 
 PROJECT_ROOT = pathlib.Path(__file__).resolve().parent.parent
 RESULTS_CSV = PROJECT_ROOT / "evaluation" / "results" / "benchmark_summary.csv"
-DETAILED_JSON = PROJECT_ROOT / "evaluation" / "results" / "benchmark_detailed.json"
 FIG_DIR = PROJECT_ROOT / "evaluation" / "figures"
 FIG_DIR.mkdir(parents=True, exist_ok=True)
 

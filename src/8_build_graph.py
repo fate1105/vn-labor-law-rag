@@ -76,8 +76,8 @@ def build_graph(docs: pd.DataFrame, rels: pd.DataFrame) -> nx.DiGraph:
     return G
 
 
-def save_to_sqlite(G: nx.DiGraph, rels: pd.DataFrame, docs: pd.DataFrame):
-    """Lưu graph vào SQLite để truy vấn nhanh không cần load NetworkX."""
+def save_to_sqlite(rels: pd.DataFrame, docs: pd.DataFrame):
+    """Lưu danh sách văn bản và quan hệ vào SQLite để truy vấn nhanh."""
     conn = sqlite3.connect(GRAPH_DB)
     c = conn.cursor()
 
@@ -242,7 +242,7 @@ def main():
     print(f"Đồ thị lưu tại: {GRAPH_PICKLE}")
 
     print("Đang lưu vào SQLite...")
-    save_to_sqlite(G, rels, docs)
+    save_to_sqlite(rels, docs)
 
     # Demo truy vết nếu truyền doc_id qua command line
     if len(sys.argv) > 1:

@@ -4,10 +4,8 @@ So sánh định lượng giữa Baseline RAG và Effect-Aware RAG
 Tác vụ: Retrieval Metrics, Safety & Effect-Checking, Generation Quality
 """
 
-import os
 import re
 import sys
-import io
 import time
 import json
 import argparse
@@ -15,13 +13,12 @@ import pathlib
 from typing import Dict, Any, List
 
 # Cấu hình UTF-8 cho console Windows
-if hasattr(sys.stdout, "buffer"):
-    sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
-if hasattr(sys.stderr, "buffer"):
-    sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding="utf-8")
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8")
 
 import pandas as pd
-import numpy as np
 
 # Đảm bảo import được từ thư mục gốc
 PROJECT_ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -67,7 +64,6 @@ def calculate_metrics_for_case(
     effect_answer: str = "",
 ) -> Dict[str, Any]:
     """Tính toán toàn bộ các chỉ số cho một câu test case."""
-    targets = test_case.get("target_docs", [])
     outdated_traps = test_case.get("outdated_trap_docs", [])
     key_facts = test_case.get("key_facts", [])
 
@@ -188,7 +184,6 @@ def run_benchmark(eval_llm: bool = False, max_cases: int = None):
         print(f"\n[{idx:02d}/{len(test_cases):02d}] 🔍 [{cat.upper()}] {qid}: {q[:55]}...")
 
         # 1. Chạy Retrieval cho Baseline
-        t0 = time.time()
         raw_chunks = service.retrieve(q, top_k=7)
         base_top5 = raw_chunks[:5]
 

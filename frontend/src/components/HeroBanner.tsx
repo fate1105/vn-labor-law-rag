@@ -29,10 +29,10 @@ export function HeroBanner({ mode }: HeroBannerProps) {
             📋 Bộ kiểm thử: <b className="text-sky-300">25 câu hỏi chuẩn</b>
           </span>
           <span className="inline-flex min-h-7 items-center gap-1.5 rounded-lg border border-white/15 bg-slate-900/40 px-3 py-1 text-xs font-medium text-slate-100">
-            📈 Tăng trưởng MRR: <b className="text-sky-300">+13.3% tổng thể</b>
+            📈 Tăng trưởng MRR: <b className="text-sky-300">+0.173 (0.650 → 0.823)</b>
           </span>
           <span className="inline-flex min-h-7 items-center gap-1.5 rounded-lg border border-white/15 bg-slate-900/40 px-3 py-1 text-xs font-medium text-slate-100">
-            🏆 Hit@1: <b className="text-sky-300">80.0% (vs 56.0% Baseline)</b>
+            🏆 Hit@1: <b className="text-sky-300">76.0% (vs 44.0% Baseline)</b>
           </span>
           <span className="inline-flex min-h-7 items-center gap-1.5 rounded-lg border border-white/15 bg-slate-900/40 px-3 py-1 text-xs font-medium text-slate-100">
             ⚡ Duyệt đồ thị: <b className="text-sky-300">&lt; 0.02s</b>

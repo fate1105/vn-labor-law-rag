@@ -1,6 +1,6 @@
 # 📊 Tổng hợp tiến độ — VN Labor Law RAG
 **Tác giả:** Trần Tấn Phúc | **GVHD:** ThS. Nguyễn Trung Kiệt  
-**Cập nhật:** 21/11/2026
+**Cập nhật:** 15/12/2026
 
 ---
 
@@ -160,9 +160,14 @@
 | Method chính | `check_effect_status(doc_id)` → EffectStatus |
 | Method chính | `check_chunks(chunks)` → enriched + reranked list |
 | Method chính | `build_context_with_warning(chunks)` → context string |
-| Logic phân loại | Đọc `effect_status_source` gốc + tra đồ thị THAY_THE/BAI_BO |
-| Reranking | OK → WARNING → UNKNOWN → DANGER |
-| Status map | 8 giá trị gốc → OK/WARNING/DANGER/UNKNOWN |
+| Logic phân loại | Đọc `effect_status_source` gốc + tra đồ thị `THAY_THE`/`BAI_BO` kết hợp bộ lọc nhiễu thời gian (`_parse_date` theo `issue_date`) |
+| Reranking | Ổn định theo bậc: `OK` → `WARNING` → `UNKNOWN` → `DANGER` (giữ nguyên thứ tự FAISS cùng bậc) |
+| Status map | 8 giá trị gốc → `OK` / `WARNING` / `DANGER` / `UNKNOWN` |
+
+**Kết quả kiểm định hiệu lực & tối ưu hiệu năng:**
+- **Bộ lọc nhiễu thời gian (`issue_date`):** Bỏ qua các cạnh `THAY_THE`/`BAI_BO` có `source_issue_date < target_issue_date` (tránh gán oan văn bản mới bởi cạnh ngược), giữ suy luận thận trọng khi văn bản nguồn ngoài tập 800 bản thiếu `issue_date`.
+- **Ma trận chuyển đổi trên 800 văn bản:** Từ `348` bản gốc `Còn hiệu lực` → `231 OK`, `30 WARNING`, `87 DANGER`; từ `52` bản gốc `Hết hiệu lực một phần` → `21 WARNING`, `31 DANGER`. Tổng cộng đồ thị phát hiện thêm **118 văn bản `DANGER`** (`394 → 512`).
+- **Tốc độ tra cứu:** Truy vấn SQLite trực tiếp đạt **0.210 ms/doc**; bảng băm RAM `O(1)` trong `RAGService` đạt **0.26 µs/doc** (`0.00026 ms`).
 
 **Ánh xạ trạng thái hiệu lực:**
 
@@ -188,16 +193,16 @@
 
 ---
 
-### 📁 Bước 11 — War Room Đa Tác Nhân, Giao diện Web & Backend API (`src/agents/`, `src/web/`)
+### 📁 Bước 11 — War Room Đa Tác Nhân, Giao diện Web & Backend API (`src/agents/`, `src/web/`, `frontend/`)
 
 | Thành phần | Chi tiết |
 |---|---|
-| Multi-Agent War Room | `src/agents/war_room.py` & `prompts.py` — 5 Agent AI phối hợp khép kín, xuất dự thảo văn bản A4 chuẩn Nghị định 30/2020/NĐ-CP và ma trận MCDA |
-| Service Layer | `src/web/rag_service.py` (Singleton, chạy song song `ThreadPoolExecutor`, chia sẻ truy xuất FAISS, cache RAM `O(1)`, tự động fallback khi lỗi `429`) |
-| Web UI Chatbot | `src/web/app.py`, `comparison_ui.py`, `war_room_ui.py`, `benchmark_ui.py`, `ui_styles.py` |
-| Backend REST API | `src/web/api.py` (FastAPI với docs Swagger tự động tại `/docs`, CORS ready) |
-| Cách chạy Web UI | `streamlit run src/web/app.py` |
-| Cách chạy API | `uvicorn src.web.api:app --reload --port 8000` |
+| Multi-Agent War Room | `src/agents/war_room.py`, `prompts.py`, `dialogue.py` — 5 Agent AI phối hợp khép kín, tích hợp `_AGENCY_RULE` chuẩn cơ cấu hành chính sau năm 2025 (loại bỏ `Phòng/Sở LĐ-TB&XH`), xuất dự thảo văn bản A4 chuẩn Nghị định 30/2020/NĐ-CP và ma trận MCDA |
+| Xuất Word & Service Layer | `src/web/docx_exporter.py` (xuất `.docx` OOXML thuần Python), `src/web/rag_service.py` (Singleton, `ThreadPoolExecutor(max_workers=2)` chạy song song, cache RAM `O(1)`, `max_output_tokens=16384`, `thinking_budget=1024`, fallback `gemini-2.5-flash` → `gemini-2.5-flash-lite` → `gemini-3.5-flash-lite` khi lỗi `429`) |
+| Web UI (Streamlit & Next.js) | Streamlit (`src/web/app.py`, `comparison_ui.py`, `war_room_ui.py`, `benchmark_ui.py`, `ui_styles.py`) và **Next.js `16.5.1` + React `19.3.1` + Tailwind CSS `4.3.3`** (`frontend/`, deploy Vercel: `https://vnlabor-law-rag.vercel.app`) |
+| Backend REST API & Docker | `src/web/api.py` (FastAPI `v1.1.0`, **13 endpoints** gồm `/`, `/ping`, `/health`, `/api/chat`, `/api/compare`, `/api/war-room`, `/api/war-room/stream` SSE, `/api/war-room/docx`, `/api/documents/search`, `/api/documents/{doc_id}`, `/api/benchmark`, `/api/benchmark/figures/{filename}`, `/api/benchmark/download/{kind}`) + `Dockerfile` (`python:3.11-slim`, tự động fetch Git LFS `faiss.index`) |
+| Cách chạy Web UI | Streamlit: `streamlit run src/web/app.py` \| Next.js: `cd frontend; npm run dev` |
+| Cách chạy API | `uvicorn src.web.api:app --reload --port 8000` (Swagger `/docs`) |
 
 ---
 
@@ -205,10 +210,13 @@
 
 | Thành phần | Chi tiết |
 |---|---|
-| Golden Testset | `evaluation/golden_testset.json` — **25 câu hỏi thực tế** chia 3 nhóm (`repealed_trap`, `active_current`, `guidance_cross_ref`) |
-| Script Benchmark | `evaluation/run_benchmark.py` & `plot_results.py` — tự động đo Hit@K, MRR, Safety Shield và xuất biểu đồ PNG |
-| Kết quả chính | **MRR đạt 0.823** (tăng **+0.173** so với Baseline `0.650`; đạt `0.857` trên 24 câu hợp lệ), **Hit@1 đạt 76.0%** (vs `44.0%`), **Hit@5 đạt 96.0%**, gắn cờ **54 DANGER + 58 WARNING**, tỷ lệ câu trả lời có cảnh báo **100%** |
-| Báo cáo thực nghiệm | `evaluation/bao_cao_thuc_nghiem_dinh_luong.md` & Dashboard tích hợp trực tiếp trên Web UI |
+| Golden Testset | `evaluation/golden_testset.json` — **25 câu hỏi thực tế** chia 3 nhóm (`repealed_trap`: 10, `active_current`: 10, `guidance_cross_ref`: 5), đã rà soát `Q01`, `Q16`, `Q17` theo Luật BHXH 41/2024/QH15 |
+| Script Benchmark & Đồ thị | `evaluation/run_benchmark.py`, `evaluation/plot_results.py`, `evaluation/figures/` (`fig1_retrieval_metrics.png`, `fig2_safety_risk_comparison.png`, `fig3_mrr_by_category.png`), `evaluation/results/` (`benchmark_summary.csv`, `benchmark_detailed.json`, `war_room_eval.json`) |
+| Kết quả Truy xuất (`n=25` / `n=24` hợp lệ loại Q08) | **MRR đạt 0.823** vs `0.650` (`+0.173`; `n=24`: **0.857** vs `0.677`), **Hit@1 đạt 76.0%** vs `44.0%` (`n=24`: **79.2%** vs `45.8%`), **Hit@3 đạt 88.0%** vs `92.0%` (`n=24`: **91.7%** vs `95.8%`), **Hit@5 đạt 96.0%** (`n=24`: **100.0%**), gắn cờ **54 DANGER + 58 WARNING** (`n=24`: `53 + 58`) |
+| Kết quả Sinh câu trả lời (`n=25`) | **Fact Coverage đạt 76.1%** vs `72.9%` (`n=24`: **77.2%** vs `76.0%`; riêng nhóm `repealed_trap` tăng **68.2% → 83.5%**); **Warning Rate đạt 100.0% (25/25)** vs **16.0% (4/25)** |
+| Ablation Study (`n=24`, 5 cấu hình) | Chứng minh bộ lọc nhiễu thời gian quyết định độ chính xác (tắt lọc nhiễu khiến `Hit@1` giảm từ `79.2%` xuống `37.5%`, `MRR` giảm xuống `0.610`, `DANGER` tăng lên `112`) |
+| Kiểm chứng mẫu `30/118` & War Room | Kiểm tra ngẫu nhiên `30/118` (`seed=42`) nhãn `DANGER` mới: `6/30 (20.0%)` cạnh thuận thời gian hợp lệ, `24/30 (80.0%)` từ văn bản ngoài phạm vi thiếu `issue_date`. Đánh giá War Room (`WR01`–`WR04`): **4/4 (100%)** đúng thể thức NĐ 30, **0/4** dùng tên cơ quan giải thể, trung bình **26.31s/hồ sơ** |
+| Báo cáo thực nghiệm | `evaluation/bao_cao_thuc_nghiem_dinh_luong.md` & bản đồng bộ trên frontend tại `frontend/public/benchmark/bao_cao_thuc_nghiem_dinh_luong.md` |
 
 ---
 
@@ -237,11 +245,11 @@
     ↓ ViTokenizer
 [FAISS Search] → top-7 chunks (42,592 vectors, dim=768)
     ↓
-[EffectChecker] → kiểm tra hiệu lực từng chunk (graph + SQLite)
-    ↓ rerank: OK > WARNING > UNKNOWN > DANGER
+[EffectChecker] → lọc nhiễu issue_date + kiểm tra hiệu lực từng chunk (graph + RAM O(1))
+    ↓ stable rerank: OK > WARNING > UNKNOWN > DANGER
 [Build Context] → ghép top-5, kèm cảnh báo ⚠️/🔴
     ↓
-[Gemini 2.5-flash] → sinh câu trả lời + trích dẫn + cảnh báo hiệu lực
+[Gemini 2.5-flash] → sinh câu trả lời + trích dẫn + cảnh báo hiệu lực (thinking_budget=1024)
     ↓
 [Output] → Answer + Bảng tóm tắt hiệu lực
 ```

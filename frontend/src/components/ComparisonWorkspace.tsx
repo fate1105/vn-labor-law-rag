@@ -399,7 +399,7 @@ export function ComparisonWorkspace({ apiUrl, params }: ComparisonWorkspaceProps
             <br />
             {result.has_diff ? (
               <>
-                ✅ <strong>Ưu thế vượt trội của Effect-Aware RAG:</strong> Hệ thống đã kích hoạt
+                ✅ <strong>Hiệu quả kiểm soát của Effect-Aware RAG:</strong> Hệ thống đã kích hoạt
                 thuật toán duyệt đồ thị phả hệ văn bản và phát hiện sự thay đổi trạng thái hiệu
                 lực. Khác với Baseline RAG bị đánh lừa bởi độ tương đồng từ vựng của văn bản cũ,
                 Effect-Aware RAG tự động đẩy lùi điều luật hết hiệu lực và phát cảnh báo tường minh,

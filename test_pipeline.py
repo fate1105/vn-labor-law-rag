@@ -3,8 +3,9 @@ Script kiểm tra pipeline nhanh — KHÔNG gọi LLM
 Chỉ test: FAISS retrieval + EffectChecker
 Chạy: python test_pipeline.py
 """
-import sys, io, importlib.util, pathlib
-sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
+import sys, importlib.util, pathlib
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
 
 import faiss
 import pandas as pd

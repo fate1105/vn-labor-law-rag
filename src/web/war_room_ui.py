@@ -2,7 +2,6 @@
 War Room Multi-Agent UI components, 2D SVG scene and dynamic dialogue helpers.
 """
 
-import copy
 import html
 import json
 import os
@@ -13,7 +12,6 @@ import time
 import streamlit as st
 import streamlit.components.v1 as components
 
-from src.agents.dialogue import extract_case_dialogue_updates
 from src.web.docx_exporter import build_nd30_docx_bytes
 
 # ── Metadata của 5 Agent trong War Room ──────────────────────────────────────

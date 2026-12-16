@@ -59,9 +59,6 @@ STATUS_SOURCE_MAP = {
     "Chưa xác định":           "UNKNOWN",
 }
 
-# Loại quan hệ ảnh hưởng hiệu lực (cần cảnh báo)
-EFFECT_REL_TYPES = {"THAY_THE", "BAI_BO", "SUA_DOI"}
-
 
 class EffectLevel(str, Enum):
     OK      = "OK"
@@ -368,8 +365,9 @@ def get_checker() -> EffectChecker:
 
 # ── CLI demo ─────────────────────────────────────────────────────────────────
 def _demo():
-    import sys, io
-    sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
+    import sys
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     checker = get_checker()
 
     # Nếu không truyền doc_id, lấy mẫu ngẫu nhiên từ metadata

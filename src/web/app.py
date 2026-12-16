@@ -41,10 +41,11 @@ if str(PROJECT_ROOT) not in sys.path:
 
 # Import RAG Service, War Room Orchestrator và các UI Module đã tách gọn
 from src.web.rag_service import RAGService
+from src.agents.dialogue import create_default_case_dialogue, extract_case_dialogue_updates
 from src.agents.war_room import WarRoomOrchestrator
 from src.web.ui_styles import CUSTOM_CSS
 from src.web.comparison_ui import render_comparison_view
-from src.web.war_room_ui import render_office, render_war_room_dossier, extract_case_dialogue_updates
+from src.web.war_room_ui import render_office, render_war_room_dossier
 from src.web.benchmark_ui import render_benchmark_dashboard
 
 # ── Cấu hình trang Streamlit ─────────────────────────────────────────────────
@@ -264,21 +265,13 @@ if user_query:
         with st.chat_message("assistant"):
             st.markdown("### ⚖️ Kết quả đối chứng song song giữa hai mô hình RAG")
             with st.spinner("⏳ Đang chạy song song đồng thời Baseline RAG và Effect-Aware RAG..."):
-                try:
-                    comp = service.compare(
-                        user_query,
-                        top_k_retrieve=top_k_retrieve,
-                        top_k_llm=top_k_llm,
-                        model_name=model_name,
-                        temperature=temperature,
-                    )
-                except TypeError:
-                    comp = service.compare(
-                        user_query,
-                        top_k_retrieve=top_k_retrieve,
-                        top_k_llm=top_k_llm,
-                        model_name=model_name,
-                    )
+                comp = service.compare(
+                    user_query,
+                    top_k_retrieve=top_k_retrieve,
+                    top_k_llm=top_k_llm,
+                    model_name=model_name,
+                    temperature=temperature,
+                )
 
             st.session_state.last_compare_result = (user_query, comp)
             render_comparison_view(comp)
@@ -308,38 +301,7 @@ if user_query:
             HANDOFF_SECONDS = 5.2
             scene_t0 = 0.0
 
-            case_dialogue = {
-                "handoff": [
-                    ["Em gửi căn cứ pháp lý nhé!",      "Đã nhận, em lập phương án ngay 👀"],
-                    ["Đây là các phương án xử lý.",      "Nhận rồi, để em soi kẽ hở 🔎"],
-                    ["Phản biện xong, nhờ soạn văn bản.","OK, em soạn theo mẫu NĐ 30 ✍️"],
-                    ["Dự thảo xong, trình Trưởng ban.",  "Đã nhận. Tôi sẽ chấm ma trận ⚖️"],
-                ],
-                "consult2": [
-                    [1, "Căn cứ này áp dụng được cho vụ việc chứ?"],
-                    [0, "Được, còn hiệu lực. Điều khoản cũ đã bị loại."],
-                    [1, "Tuyệt! Em lập 2 phương án theo căn cứ đó."]
-                ],
-                "debate3": [
-                    [2, "Phương án 1 chưa tính tới thời hiệu khiếu nại!"],
-                    [1, "Em đã nêu thời hạn xử lý ở bước 2 rồi mà."],
-                    [2, "Vẫn hở: thiếu chứng cứ xác nhận y tế!"],
-                    [1, "Ok, em bổ sung vào phương án."],
-                    [2, "Tốt. Ký nháy nhé ✍️"]
-                ],
-                "consult4": [
-                    [3, "Rủi ro nào bắt buộc nêu trong công văn?"],
-                    [2, "Thời hiệu và chứng cứ. Ghi rõ nhé."],
-                    [3, "Rõ. Em soạn theo mẫu NĐ 30."]
-                ],
-                "finale": [
-                    "Căn cứ pháp lý: đã loại điều luật hết hiệu lực ✔",
-                    "2 phương án xử lý đã sẵn sàng ✔",
-                    "Rủi ro tố tụng đã được bịt kẽ hở ✔",
-                    "Dự thảo công văn chuẩn NĐ 30 đã xong ✔",
-                    "Tôi phê duyệt! Chốt phương án tối ưu 🎖️"
-                ]
-            }
+            case_dialogue = create_default_case_dialogue()
 
             office_placeholder = st.empty()
             prev = copy.deepcopy(agent_states)

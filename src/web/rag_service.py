@@ -11,7 +11,7 @@ import pathlib
 import warnings
 import logging
 import importlib.util
-import functools
+from concurrent.futures import ThreadPoolExecutor
 from typing import Optional, Dict, Any, List
 
 os.environ["TRANSFORMERS_VERBOSITY"] = "critical"
@@ -107,6 +107,16 @@ def _make_gen_config(
     if hasattr(types, "ThinkingConfig"):
         kwargs["thinking_config"] = types.ThinkingConfig(thinking_budget=1024)
     return types.GenerateContentConfig(**kwargs)
+
+
+def _format_gemini_error(model_name: str, exc: Exception) -> str:
+    """Chuẩn hóa thông báo lỗi tiếng Việt khi gọi Gemini API thất bại."""
+    err_str = str(exc)
+    if "429" in err_str:
+        return "⚠️ Hệ thống đang đạt giới hạn số lượng câu hỏi/phút của gói Gemini miễn phí (5 requests/phút). Vui lòng đợi khoảng 15-30 giây rồi thử lại."
+    if "503" in err_str:
+        return "⚠️ Máy chủ Google Gemini tạm thời quá tải trong giây lát. Vui lòng bấm thử lại câu hỏi."
+    return f"⚠️ Lỗi khi gọi Gemini API ({model_name}): {err_str}"
 
 
 def _call_gemini_with_retry(
@@ -246,13 +256,7 @@ Câu hỏi: {query}"""
             )
             answer = response.text or "(Không có phản hồi từ LLM)"
         except Exception as e:
-            err_str = str(e)
-            if "429" in err_str:
-                answer = "⚠️ Hệ thống đang đạt giới hạn số lượng câu hỏi/phút của gói Gemini miễn phí (5 requests/phút). Vui lòng đợi khoảng 15-30 giây rồi thử lại."
-            elif "503" in err_str:
-                answer = "⚠️ Máy chủ Google Gemini tạm thời quá tải trong giây lát. Vui lòng bấm thử lại câu hỏi."
-            else:
-                answer = f"⚠️ Lỗi khi gọi Gemini API ({model_name}): {err_str}"
+            answer = _format_gemini_error(model_name, e)
 
         elapsed = time.time() - t0
         return {
@@ -303,13 +307,7 @@ Câu hỏi: {query}"""
             )
             answer = response.text or "(Không có phản hồi từ LLM)"
         except Exception as e:
-            err_str = str(e)
-            if "429" in err_str:
-                answer = "⚠️ Hệ thống đang đạt giới hạn số lượng câu hỏi/phút của gói Gemini miễn phí (5 requests/phút). Vui lòng đợi khoảng 15-30 giây rồi thử lại."
-            elif "503" in err_str:
-                answer = "⚠️ Máy chủ Google Gemini tạm thời quá tải trong giây lát. Vui lòng bấm thử lại câu hỏi."
-            else:
-                answer = f"⚠️ Lỗi khi gọi Gemini API ({model_name}): {err_str}"
+            answer = _format_gemini_error(model_name, e)
 
         # Thống kê phân bố hiệu lực
         stats = {"OK": 0, "WARNING": 0, "DANGER": 0, "UNKNOWN": 0}
@@ -343,8 +341,6 @@ Câu hỏi: {query}"""
         top_k_llm: int = 5,
         model_name: str = DEFAULT_LLM_MODEL,
         temperature: float = 0.2,
-        *args,
-        **kwargs,
     ) -> Dict[str, Any]:
         """Chạy so sánh đối chứng song song (parallel) giữa Baseline RAG và Effect-Aware RAG."""
         t0 = time.time()
@@ -355,7 +351,6 @@ Câu hỏi: {query}"""
         base_chunks = shared_chunks[:top_k_llm]
 
         # 2. Chạy song song cả hai luồng gọi LLM qua ThreadPoolExecutor
-        from concurrent.futures import ThreadPoolExecutor
         with ThreadPoolExecutor(max_workers=2) as executor:
             future_base = executor.submit(
                 self.run_baseline, query, top_k=top_k_llm, model_name=model_name, temperature=temperature, pre_retrieved_chunks=base_chunks

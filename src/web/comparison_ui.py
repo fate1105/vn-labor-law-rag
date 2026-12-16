@@ -162,7 +162,7 @@ def render_comparison_view(comp: dict):
 
     # Hộp phân tích đánh giá chuyên sâu
     verdict_html = (
-        "✅ <strong>Ưu thế vượt trội của Effect-Aware RAG:</strong> Hệ thống đã kích hoạt thuật toán duyệt đồ thị phả hệ văn bản và phát hiện sự thay đổi trạng thái hiệu lực. Khác với Baseline RAG bị đánh lừa bởi độ tương đồng từ vựng của văn bản cũ, Effect-Aware RAG tự động đẩy lùi điều luật hết hiệu lực và phát cảnh báo tường minh, bảo vệ an toàn pháp lý cho người tra cứu."
+        "✅ <strong>Hiệu quả kiểm soát của Effect-Aware RAG:</strong> Hệ thống đã kích hoạt thuật toán duyệt đồ thị phả hệ văn bản và phát hiện sự thay đổi trạng thái hiệu lực. Khác với Baseline RAG bị đánh lừa bởi độ tương đồng từ vựng của văn bản cũ, Effect-Aware RAG tự động đẩy lùi điều luật hết hiệu lực và phát cảnh báo tường minh, bảo vệ an toàn pháp lý cho người tra cứu."
         if comp.get("has_diff")
         else "ℹ️ <strong>Trạng thái quy phạm ổn định:</strong> Đối với truy vấn này, toàn bộ các điều khoản có độ tương đồng cao nhất đều đang còn nguyên hiệu lực thi hành. Cả hai mô hình cùng hội tụ về các căn cứ pháp luật hiện hành."
     )

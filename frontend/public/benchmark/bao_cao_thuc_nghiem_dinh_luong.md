@@ -45,9 +45,40 @@ Dưới đây là bảng số liệu thu được từ script benchmark tự đ�
 | **TỔNG THỂ (n = 25)** | **25** | **44.0%** | **76.0%** | **92.0%** | **88.0%** | **0.650** | **0.823** | **$+0.173$** | **73** | **54** | **58** |
 | **TỔNG THỂ hợp lệ (n = 24, loại Q08)** | **24** | **45.8%** | **79.2%** | **95.8%** | **91.7%** | **0.677** | **0.857** | **$+0.180$** | **72** | **53** | **58** |
 
-**Đánh giá chất lượng câu trả lời sinh ra (LLM Generation, n = 25):**
-* **Độ phủ ý chính (Fact Coverage):** Tổng thể đạt **76.1%** ở Effect-Aware RAG so với **72.9%** ở Baseline RAG (riêng nhóm *Bẫy hiệu lực* tăng từ **68.2%** lên **83.5%**).
-* **Tỷ lệ câu trả lời có cảnh báo hiệu lực (Warning Rate):** Effect-Aware RAG đạt **100.0% (25/25 câu)** so với **16.0% (4/25 câu)** của Baseline RAG.
+**Đánh giá chất lượng câu trả lời sinh ra (LLM Generation, `n = 25` và `n = 24`):**
+
+| Nhóm câu hỏi | Số câu | Base FactCov | Eff FactCov | Base WarnRate | Eff WarnRate |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Bẫy hiệu lực (`repealed_trap`)** | 10 | 68.2% | **83.5%** | 20.0% | **100.0%** |
+| **Luật hiện hành (`active_current`)** | 10 | **85.8%** | 80.8% | 10.0% | **100.0%** |
+| **Dẫn chiếu (`guidance_cross_ref`)** | 5 | **56.7%** | 51.7% | 20.0% | **100.0%** |
+| **TỔNG THỂ (n = 25)** | **25** | **72.9%** | **76.1%** | **16.0% (4/25)** | **100.0% (25/25)** |
+| **TỔNG THỂ hợp lệ (n = 24, loại Q08)** | **24** | **76.0%** | **77.2%** | **16.7%** | **100.0%** |
+
+#### 3.1. Nghiên cứu cắt bỏ thành phần (Ablation Study, `n = 24` câu hợp lệ)
+
+| Cấu hình thử nghiệm | Hit@1 | Hit@3 | Hit@5 | MRR | DANGER trong Top-5 | Ghi chú cơ chế |
+| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| 1. Baseline (Top-5, không đồ thị) | 45.8% | 95.8% | 100.0% | 0.677 | 72 (không cảnh báo) | Truy xuất ngữ nghĩa thuần túy |
+| 2. Top-7 + Gắn nhãn (không Rerank) | 45.8% | 95.8% | 100.0% | 0.677 | 72 (có cảnh báo) | Thêm cảnh báo + 43 `WARNING`, chưa đổi thứ hạng |
+| 3. Top-5 + Stable Rerank (không mở Top-7) | **79.2%** | **100.0%** | 100.0% | **0.875** | 72 (có cảnh báo) | Tái xếp hạng nội bộ Top-5 + 43 `WARNING` |
+| 4. Top-7 + Stable Rerank (**Tắt bộ lọc nhiễu**) | 37.5% | 87.5% | 100.0% | 0.610 | 112 (có cảnh báo) | Gán oan văn bản mới bởi cạnh ngược `THAY_THE`/`BAI_BO` |
+| 5. **Effect-Aware Full (Top-7 + Lọc nhiễu + Rerank)** | **79.2%** | 91.7% | 100.0% | **0.857** | **53 (có cảnh báo)** | Cân bằng tốt giữa kéo Top-1 (+33.4% vs Baseline) & giảm 26.4% `DANGER` (kèm 58 `WARNING`) |
+
+#### 3.2. Kiểm định đồ thị & Bộ lọc nhiễu thời gian (`30/118` mẫu & hiệu năng)
+* **Ma trận chuyển đổi trên 800 văn bản:** Từ `348` văn bản gốc `Còn hiệu lực` → `231 OK`, `30 WARNING`, `87 DANGER`; từ `52` văn bản `Hết hiệu lực một phần` → `21 WARNING`, `31 DANGER`. Tổng cộng đồ thị phát hiện thêm **118 văn bản `DANGER`** (`394 → 512`).
+* **Kiểm tra chéo ngẫu nhiên `30/118` văn bản `DANGER` mới (`seed = 42`):** **6/30 (20.0%)** là cạnh thuận thời gian hợp lệ (`source_issue_date >= target_issue_date`); **24/30 (80.0%)** còn lại xuất phát từ các văn bản ngoài phạm vi 800 bản không có trường `issue_date` trong bảng `documents` (được giữ thận trọng ở mức `DANGER` để tránh lọt văn bản lỗi thời).
+* **Độ trễ kiểm tra hiệu lực:** SQLite đạt **0.210 ms/doc**; bộ nhớ đệm RAM `O(1)` đạt **0.26 µs/doc** (`0.00026 ms`).
+
+#### 3.3. Đánh giá Phòng tác chiến Đa tác nhân (War Room Evaluation, `war_room_eval.json`)
+
+| Mã hồ sơ | Tổng thời gian | Phân rã 5 Agent (A1..A5) | Văn bản đầu ra (NĐ 30/2020/NĐ-CP) | Tên cơ quan cũ (trước 2025) |
+| :--- | :---: | :--- | :--- | :---: |
+| `WR01_ThaiSan` | **26.51s** | 3.36s / 4.64s / 5.71s / 4.62s / 6.18s | Công văn hướng dẫn (`.../CV-UBND`) | Không (`False`) |
+| `WR02_TangCa` | **26.45s** | 3.44s / 4.66s / 6.48s / 3.88s / 5.99s | Công văn phúc đáp (`.../CV-UBND`) | Không (`False`) |
+| `WR03_GiuBang` | **27.17s** | 3.14s / 4.99s / 6.84s / 5.38s / 4.83s | Công văn hướng dẫn (`.../CV-VHXH`) | Không (`False`) |
+| `WR04_CachLy` | **25.10s** | 3.38s / 4.43s / 4.89s / 3.42s / 6.99s | Giấy mời làm việc (`.../GM-VHXH`) | Không (`False`) |
+| **Trung bình / Tổng hợp** | **26.31s/hồ sơ** | **4/4 (100%)** hoàn tất 5 Agent & MCDA | Đạt chuẩn thể thức NĐ 30/2020/NĐ-CP | **0/4 (tuân thủ sau 2025)** |
 
 ---
 

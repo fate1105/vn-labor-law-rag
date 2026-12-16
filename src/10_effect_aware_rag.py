@@ -45,7 +45,6 @@ _spec = importlib.util.spec_from_file_location(
 _mod = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_mod)
 get_checker = _mod.get_checker
-EffectLevel = _mod.EffectLevel
 
 EMBED_MODEL_NAME = "bkai-foundation-models/vietnamese-bi-encoder"
 LLM_MODEL_NAME   = "gemini-2.5-flash"
@@ -132,8 +131,8 @@ def print_effect_summary(enriched_chunks: list[dict]):
 
 
 def main():
-    import io
-    sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
 
     parser = argparse.ArgumentParser(description="Effect-Aware RAG — hỏi đáp pháp luật lao động")
     parser.add_argument("query", help="Câu hỏi cần tra cứu")

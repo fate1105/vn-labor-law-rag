@@ -4,23 +4,23 @@ Mô hình phối hợp 5 Agent xử lý quy trình công việc pháp lý khép 
 """
 
 import time
-import json
-import pathlib
-from typing import Dict, Any, List, Optional, Callable, Generator
+from typing import Dict, Any, Optional, Generator
 from dataclasses import dataclass, field
 
-from google import genai
 from google.genai import types
 
-from src.web.rag_service import RAGService, _call_gemini_with_retry, DEFAULT_LLM_MODEL
+from src.web.rag_service import (
+    RAGService,
+    _call_gemini_with_retry,
+    _make_gen_config,
+    DEFAULT_LLM_MODEL,
+)
 from src.agents.prompts import (
     AGENT_2_SOLUTION_PROMPT,
     AGENT_3_CRITIQUE_PROMPT,
     AGENT_4_DRAFTING_PROMPT,
     AGENT_5_EVALUATION_PROMPT,
 )
-
-PROJECT_ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 
 
 @dataclass
@@ -94,14 +94,11 @@ class WarRoomOrchestrator:
         max_output_tokens: int = 16384,
     ) -> str:
         """Thực thi gọi LLM chuyên biệt cho từng tác nhân (đủ token cho cả phần suy luận lẫn văn bản dài)."""
-        cfg_kwargs: Dict[str, Any] = {
-            "system_instruction": system_prompt,
-            "temperature": temperature,
-            "max_output_tokens": max_output_tokens,
-        }
-        if hasattr(types, "ThinkingConfig"):
-            cfg_kwargs["thinking_config"] = types.ThinkingConfig(thinking_budget=1024)
-        config = types.GenerateContentConfig(**cfg_kwargs)
+        config = _make_gen_config(
+            system_instruction=system_prompt,
+            temperature=temperature,
+            max_output_tokens=max_output_tokens,
+        )
         try:
             response = _call_gemini_with_retry(
                 client=self.client,
