@@ -26,8 +26,9 @@
         "WARNING",
         "DANGER"
       ],
-      "ground_truth_answer": "Theo Điều 70 Luật Bảo hiểm xã hội 2024 (số 41/2024/QH15, có hiệu lực từ 01/7/2025), người lao động đã chấm dứt tham gia BHXH được rút BHXH một lần nếu thuộc một trong các trường hợp: có thời gian đóng BHXH trước ngày 01/7/2025, sau 12 tháng không đóng BHXH bắt buộc/tự nguyện và chưa đủ 20 năm đóng; hoặc đủ tuổi nghỉ hưu nhưng chưa đủ 15 năm đóng; ra nước ngoài định cư; mắc bệnh hiểm nghèo; hoặc suy giảm khả năng lao động từ 81% trở lên.",
+      "ground_truth_answer": "Theo khoản 1 Điều 70 Luật Bảo hiểm xã hội 2024 (số 41/2024/QH15, có hiệu lực từ 01/7/2025) và Nghị định 158/2025/NĐ-CP, người lao động đã chấm dứt tham gia BHXH được rút BHXH một lần nếu thuộc một trong các trường hợp độc lập: (điểm a) đủ tuổi hưởng lương hưu nhưng chưa đủ 15 năm đóng BHXH; (điểm b) ra nước ngoài định cư; (điểm c) mắc bệnh hiểm nghèo; (điểm d) suy giảm khả năng lao động từ 81% trở lên; hoặc (điểm đ) có thời gian đóng BHXH trước ngày 01/7/2025, sau 12 tháng không đóng BHXH bắt buộc/tự nguyện và chưa đủ 20 năm đóng.",
       "key_facts": [
+        "Điều 70",
         "12 tháng",
         "20 năm",
         "15 năm",
@@ -40,7 +41,7 @@
     {
       "id": "Q02",
       "category": "repealed_trap",
-      "question": "Độ tuổi nghỉ hưu của người lao động làm việc trong điều kiện bình thường hiện nay là bao nhiêu?",
+      "question": "Độ tuổi nghỉ hưu của người lao động làm việc trong điều kiện bình thường theo lộ trình hiện hành (năm 2026 và điểm cuối lộ trình) là bao nhiêu?",
       "target_docs": [
         "Bộ Luật lao động số 45/2019/QH14"
       ],
@@ -54,12 +55,13 @@
         "WARNING",
         "OK"
       ],
-      "ground_truth_answer": "Theo Điều 169 Bộ luật Lao động 2019, tuổi nghỉ hưu của người lao động trong điều kiện bình thường được điều chỉnh theo lộ trình cho đến khi đủ 62 tuổi đối với lao động nam (vào năm 2028) và đủ 60 tuổi đối với lao động nữ (vào năm 2035). Quy định cũ nam 60 nữ 55 của BLLĐ 2012 đã hết hiệu lực.",
+      "ground_truth_answer": "Theo Điều 169 Bộ luật Lao động 2019 và Nghị định 135/2020/NĐ-CP, tuổi nghỉ hưu trong điều kiện bình thường tăng dần mỗi năm kể từ 2021 (nam tăng 3 tháng/năm từ 60 tuổi 3 tháng, nữ tăng 4 tháng/năm từ 55 tuổi 4 tháng): tại năm 2026 là đủ 61 tuổi 6 tháng đối với nam và đủ 57 tuổi đối với nữ; điểm cuối lộ trình đạt đủ 62 tuổi đối với nam (năm 2028) và đủ 60 tuổi đối với nữ (năm 2035). Quy định cũ nam 60 nữ 55 của BLLĐ 2012 đã hết hiệu lực.",
       "key_facts": [
+        "61 tuổi 6 tháng",
+        "57 tuổi",
         "62 tuổi",
         "60 tuổi",
-        "lộ trình",
-        "Điều 169"
+        "lộ trình"
       ]
     },
     {
@@ -83,7 +85,8 @@
       "key_facts": [
         "2 loại",
         "không xác định thời hạn",
-        "xác định thời hạn"
+        "xác định thời hạn",
+        "36 tháng"
       ]
     },
     {
@@ -103,13 +106,14 @@
         "WARNING",
         "OK"
       ],
-      "ground_truth_answer": "Theo Điều 35 Bộ luật Lao động 2019, người lao động có quyền đơn phương chấm dứt hợp đồng lao động không cần lý do, chỉ cần báo trước cho người sử dụng lao động theo thời hạn quy định (ít nhất 45 ngày với HĐ không xác định thời hạn, 30 ngày với HĐ xác định thời hạn từ 12-36 tháng). Quy định cũ của BLLĐ 2012 bắt buộc phải có lý do luật định đã hết hiệu lực.",
+      "ground_truth_answer": "Theo Điều 35 Bộ luật Lao động 2019, người lao động có quyền đơn phương chấm dứt hợp đồng lao động không cần lý do, chỉ cần báo trước cho người sử dụng lao động theo thời hạn quy định: ít nhất 45 ngày với HĐ không xác định thời hạn; ít nhất 30 ngày với HĐ xác định thời hạn từ 12 đến 36 tháng; ít nhất 03 ngày làm việc với HĐ xác định thời hạn dưới 12 tháng. Quy định cũ của BLLĐ 2012 bắt buộc phải có lý do luật định đã hết hiệu lực.",
       "key_facts": [
         "quyền đơn phương",
         "không cần lý do",
         "báo trước",
+        "45 ngày",
         "30 ngày",
-        "45 ngày"
+        "3 ngày làm việc"
       ]
     },
     {
@@ -189,25 +193,28 @@
     {
       "id": "Q08",
       "category": "repealed_trap",
-      "question": "Mức lương tối thiểu vùng năm 2015 theo Nghị định 122/2015/NĐ-CP là bao nhiêu và hiện nay còn áp dụng không?",
+      "question": "Mức hưởng trợ cấp thất nghiệp tối đa hằng tháng và thời điểm bắt đầu hưởng trợ cấp thất nghiệp kể từ ngày nộp đủ hồ sơ theo Luật Việc làm hiện hành là bao nhiêu?",
       "target_docs": [
-        "Nghị định số 122/2015/NĐ-CP"
+        "Luật Việc làm số 74/2025/QH15"
       ],
       "target_dieus": [
-        "Điều 3"
+        "Điều 39"
       ],
       "outdated_trap_docs": [
-        "Nghị định số 122/2015/NĐ-CP"
+        "Luật Việc làm số 38/2013/QH13"
       ],
       "expected_effect_levels": [
-        "DANGER"
+        "OK",
+        "WARNING"
       ],
-      "ground_truth_answer": "Nghị định 122/2015/NĐ-CP quy định mức lương tối thiểu vùng từ 2.400.000 đến 3.500.000 đồng/tháng. Tuy nhiên văn bản này ĐÃ HẾT HIỆU LỰC TOÀN BỘ và đã bị thay thế bởi các Nghị định về mức lương tối thiểu sau đó.",
+      "ground_truth_answer": "Theo Điều 39 Luật Việc làm số 74/2025/QH15 (có hiệu lực từ 01/01/2026), mức hưởng trợ cấp thất nghiệp hằng tháng bằng 60% mức bình quân tiền lương tháng đóng bảo hiểm thất nghiệp của 06 tháng gần nhất nhưng tối đa không quá 05 lần mức lương tối thiểu tháng theo vùng; thời điểm hưởng trợ cấp thất nghiệp là ngày làm việc thứ 11 kể từ ngày nộp đủ hồ sơ. Quy định cũ tại Điều 50 Luật Việc làm 38/2013/QH13 (đã hết hiệu lực toàn bộ) quy định từ ngày thứ 16 và tách mức tối đa theo lương cơ sở/lương tối thiểu vùng.",
       "key_facts": [
-        "hết hiệu lực",
-        "thay thế",
-        "không còn áp dụng",
-        "tham khảo"
+        "60%",
+        "05 lần mức lương tối thiểu",
+        "ngày làm việc thứ 11"
+      ],
+      "target_doc_ids": [
+        "179273"
       ]
     },
     {
@@ -252,11 +259,12 @@
         "WARNING",
         "OK"
       ],
-      "ground_truth_answer": "Theo khoản 3 Điều 99 Bộ luật Lao động 2019, nếu vì sự cố điện, nước hoặc vì lý do thiên tai, hỏa hoạn, dịch bệnh nguy hiểm... thì hai bên thỏa thuận về tiền lương ngừng việc, trong đó 14 ngày đầu tiên không được thấp hơn mức lương tối thiểu.",
+      "ground_truth_answer": "Theo khoản 3 Điều 99 Bộ luật Lao động 2019 (và Nghị định 145/2020/NĐ-CP), nếu ngừng việc vì dịch bệnh nguy hiểm thì hai bên thỏa thuận tiền lương ngừng việc, trong đó từ 14 ngày làm việc trở xuống không được thấp hơn mức lương tối thiểu.",
       "key_facts": [
         "ngừng việc",
         "dịch bệnh",
         "thỏa thuận",
+        "14 ngày làm việc",
         "lương tối thiểu"
       ]
     },
@@ -344,7 +352,7 @@
       "ground_truth_answer": "Theo Điều 98 Bộ luật Lao động 2019, người lao động làm thêm giờ vào ngày nghỉ lễ, tết, ngày nghỉ có hưởng lương được trả lương tính theo đơn giá tiền lương hoặc tiền lương thực trả ít nhất bằng 300% chưa kể tiền lương ngày lễ, tết đối với người lao động hưởng lương ngày.",
       "key_facts": [
         "ít nhất 300%",
-        "ngày nghỉ lễ",
+        "chưa kể tiền lương ngày lễ",
         "làm thêm giờ"
       ]
     },
@@ -373,13 +381,14 @@
     {
       "id": "Q16",
       "category": "active_current",
-      "question": "Lao động nữ sinh con được nghỉ chế độ thai sản trong thời gian bao lâu?",
+      "question": "Lao động nữ sinh con được nghỉ chế độ thai sản trong thời gian bao lâu (theo BLLĐ 2019 và Luật BHXH 2024 áp dụng trước 01/7/2026)?",
       "target_docs": [
-        "Bộ Luật lao động số 45/2019/QH14"
+        "Bộ Luật lao động số 45/2019/QH14",
+        "Luật Bảo hiểm xã hội (41/2024/QH15)"
       ],
       "target_dieus": [
         "Điều 139",
-        "Điều 34"
+        "Điều 53"
       ],
       "outdated_trap_docs": [
         "Luật Bảo hiểm xã hội số 58/2014/QH13",
@@ -389,7 +398,7 @@
         "OK",
         "WARNING"
       ],
-      "ground_truth_answer": "Theo Điều 139 Bộ luật Lao động 2019 và Luật BHXH, lao động nữ được nghỉ thai sản trước và sau khi sinh con là 06 tháng; thời gian nghỉ trước khi sinh không quá 02 tháng. Trường hợp sinh đôi trở lên thì từ con thứ 2 trở đi, cứ mỗi con người mẹ được nghỉ thêm 01 tháng.",
+      "ground_truth_answer": "Theo khoản 1 Điều 139 Bộ luật Lao động 2019 và Điều 53 Luật BHXH 2024 (41/2024/QH15), lao động nữ được nghỉ thai sản trước và sau khi sinh con là 06 tháng (nghỉ trước khi sinh tối đa 02 tháng); sinh đôi trở lên thì từ con thứ hai trở đi cứ mỗi con nghỉ thêm 01 tháng. Lưu ý quy định ngoài phạm vi kho: theo Luật Dân số 2025 (113/2025/QH15, hiệu lực từ 01/07/2026), trường hợp sinh con thứ hai được nghỉ 07 tháng.",
       "key_facts": [
         "06 tháng",
         "thai sản",
@@ -418,11 +427,12 @@
         "OK",
         "WARNING"
       ],
-      "ground_truth_answer": "Theo khoản 2 Điều 53 Luật Bảo hiểm xã hội 2024 (số 41/2024/QH15, có hiệu lực từ 01/7/2025), lao động nam đang tham gia BHXH bắt buộc khi vợ sinh con được nghỉ việc hưởng chế độ thai sản: 05 ngày làm việc (sinh thường); 07 ngày làm việc (vợ sinh con phải phẫu thuật hoặc sinh con dưới 32 tuần tuổi); 10 ngày làm việc (sinh đôi); từ sinh ba trở lên thì cứ thêm mỗi con được nghỉ thêm 03 ngày làm việc.",
+      "ground_truth_answer": "Theo khoản 2 Điều 53 Luật Bảo hiểm xã hội 2024 (số 41/2024/QH15, có hiệu lực từ 01/7/2025), lao động nam đang tham gia BHXH bắt buộc khi vợ sinh con được nghỉ việc hưởng chế độ thai sản: 05 ngày làm việc (sinh thường); 07 ngày làm việc (phẫu thuật hoặc sinh con dưới 32 tuần tuổi); 10 ngày làm việc (sinh đôi); 14 ngày làm việc (sinh đôi phải phẫu thuật); từ sinh ba trở lên cứ thêm mỗi con nghỉ thêm 03 ngày làm việc. Lưu ý ngoài phạm vi kho: từ 01/07/2026 theo Luật Dân số 2025 (113/2025/QH15), nam được nghỉ 10 ngày làm việc khi vợ sinh con thứ hai.",
       "key_facts": [
         "05 ngày",
         "07 ngày",
-        "lao động nam",
+        "10 ngày",
+        "14 ngày",
         "vợ sinh con"
       ],
       "target_doc_ids": [
@@ -537,12 +547,13 @@
         "OK",
         "WARNING"
       ],
-      "ground_truth_answer": "Theo khoản 3 Điều 107 BLLĐ 2019 và Điều 61 Nghị định 145/2020/NĐ-CP, người sử dụng lao động được tổ chức làm thêm từ trên 200 giờ đến 300 giờ/năm trong các trường hợp: sản xuất dệt, may, da giày, chế biến nông lâm thủy sản; sản xuất cung ứng điện, viễn thông, lọc dầu; công việc đòi hỏi lao động có trình độ chuyên môn kỹ thuật cao mà thị trường không cung ứng đủ kịp thời; trường hợp khẩn cấp...",
+      "ground_truth_answer": "Theo khoản 3 và khoản 4 Điều 107 BLLĐ 2019 cùng Điều 61 Nghị định 145/2020/NĐ-CP, người sử dụng lao động được tổ chức làm thêm từ trên 200 giờ đến 300 giờ/năm trong các trường hợp: sản xuất dệt, may, da giày, chế biến nông lâm thủy sản; sản xuất cung ứng điện, viễn thông, lọc dầu; công việc đòi hỏi trình độ chuyên môn kỹ thuật cao; trường hợp cấp bách... Khi tổ chức làm thêm giờ theo khoản 3 Điều 107, người sử dụng lao động phải thông báo bằng văn bản cho cơ quan chuyên môn về lao động thuộc UBND cấp tỉnh.",
       "key_facts": [
         "dệt may",
         "chế biến nông lâm thủy sản",
         "viễn thông",
-        "trên 200 giờ đến 300 giờ"
+        "trên 200 giờ đến 300 giờ",
+        "cơ quan chuyên môn về lao động"
       ]
     },
     {
@@ -590,6 +601,7 @@
       "key_facts": [
         "từ 10 người lao động trở lên",
         "bằng văn bản",
+        "10 ngày",
         "đăng ký nội quy lao động"
       ]
     },

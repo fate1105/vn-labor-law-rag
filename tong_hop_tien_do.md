@@ -212,12 +212,12 @@
 
 | Thành phần | Chi tiết |
 |---|---|
-| Golden Testset | `evaluation/golden_testset.json` — **25 câu hỏi thực tế** chia 3 nhóm (`repealed_trap`: 10, `active_current`: 10, `guidance_cross_ref`: 5), đã rà soát `Q01`, `Q16`, `Q17` theo Luật BHXH 41/2024/QH15 |
-| Script Benchmark & Đồ thị | `evaluation/run_benchmark.py`, `evaluation/plot_results.py`, `evaluation/figures/` (`fig1_retrieval_metrics.png`, `fig2_safety_risk_comparison.png`, `fig3_mrr_by_category.png`), `evaluation/results/` (`benchmark_summary.csv`, `benchmark_detailed.json`, `war_room_eval.json`) |
-| Kết quả Truy xuất (`n=25` / `n=24` hợp lệ loại Q08) | **MRR đạt 0.869** vs `0.650` (`+0.219`; `n=24`: **0.906** vs `0.677`), **Hit@1 đạt 84.0%** vs `44.0%` (`n=24`: **87.5%** vs `45.8%`), **Hit@3 đạt 88.0%** vs `92.0%` (`n=24`: **91.7%** vs `95.8%`), **Hit@5 đạt 96.0%** (`n=24`: **100.0%**), gắn cờ **46 DANGER + 64 WARNING** |
-| Kết quả Sinh câu trả lời (`n=25`) | **Fact Coverage đạt 76.5%** vs `73.2%` (`n=24`: **77.6%** vs `76.3%`; riêng nhóm `repealed_trap` tăng **77.2% → 84.7%**); **Warning Rate đạt 96.0% (24/25)** vs **24.0% (6/25)** |
-| Ablation Study (`n=24`, 5 cấu hình) | Chứng minh bộ lọc nhiễu thời gian quyết định độ chính xác (tắt lọc nhiễu khiến `Hit@1` giảm từ `87.5%` xuống `41.7%`, `MRR` giảm xuống `0.635`, `DANGER` tăng lên `101`) |
-| Kiểm chứng `15/15` + 125 Chunks & War Room | Kiểm tra toàn bộ `15/15` nhãn `DANGER` mới: 15/15 (100%) thuận chiều thời gian. Kiểm định thủ công 125 đoạn Top-5 đạt **117/125 (93.6%)** đúng cấp văn bản (`46/46 DANGER`, `8` sót thuộc TT 15/2003). Đánh giá War Room (`WR01`–`WR04`): **4/4 (100%)** đúng thể thức NĐ 30, **0/4** dùng tên cơ quan giải thể, trung bình **26.31s/hồ sơ** |
+| Golden Testset | `evaluation/golden_testset.json` — **25 câu hỏi thực tế** (`repealed_trap`: 10, `active_current`: 10, `guidance_cross_ref`: 5), đã được GVHD CNTT đối chiếu văn bản (đồng thuận **19/25 = 76.0%**) và cập nhật Q01, Q02, Q03, Q04, Q08 (Luật Việc làm 74/2025 vs 38/2013), Q10, Q14, Q16, Q17, Q22, Q24 |
+| Script Benchmark & Đồ thị | `evaluation/run_benchmark.py` (hỗ trợ `--temperature`, `--runs`), `evaluation/plot_results.py`, `evaluation/figures/` (`fig1_retrieval_metrics.png`, `fig2_safety_risk_comparison.png`, `fig3_mrr_by_category.png`), `evaluation/results/` (`benchmark_summary.csv`, `benchmark_detailed.json`, `war_room_eval.json`) |
+| Kết quả Truy xuất (`n=25`) | **MRR đạt 0.883** vs `0.667` (`+0.216`; thuật toán thuần trước đính chính `175027`: **0.829**), **Hit@1 đạt 84.0%** vs `44.0%` (thuật toán thuần: **76.0%**), **Hit@3 giữ 92.0%**, **Hit@5 đạt 100.0%**, gắn cờ **44 DANGER + 66 WARNING** |
+| Kết quả Sinh câu trả lời (`temp=0.0`, 3 lượt) | **Fact Coverage đạt trung bình 74.4%** (72.4%–77.5%) vs `70.7%` (69.8%–71.9%); **Warning Rate đạt ổn định 96.0% (24/25 ở cả 3/3 lượt)** vs **18.7% (16.0%–20.0%)** |
+| Ablation Study (`n=25`, 5 cấu hình) | Tách bạch tác động: thuật toán thuần (Cấu hình 4) đạt `Hit@1 = 76.0%`, `MRR = 0.829`; bổ sung 2 đính chính nguồn `175027` nâng lên `Hit@1 = 84.0%`, `MRR = 0.883` và giảm `DANGER` Top-5 từ `68 → 44` (`-35.3%`) |
+| Kiểm chứng `15` DANGER mới + 125 Chunks & War Room | Kiểm tra toàn bộ `15` nhãn `DANGER` mới: 15/15 (100%) thuận chiều thời gian, **12/15 (80.0%)** đúng nhãn hết hiệu lực toàn bộ (`3/15` thiếu `'1 phần'` trên vbpl.vn). Tác giả tự đối chiếu 125 đoạn Top-5 đạt **117/125 (93.6%)** đúng cấp văn bản (`44/44 DANGER`, `8` sót thuộc TT 15/2003). Đánh giá War Room (`WR01`–`WR04`): **4/4 (100%)** đúng thể thức NĐ 30, **0/4** dùng tên cơ quan giải thể, trung bình **26.31s/hồ sơ** |
 | Báo cáo thực nghiệm | `evaluation/bao_cao_thuc_nghiem_dinh_luong.md` & bản đồng bộ trên frontend tại `frontend/public/benchmark/bao_cao_thuc_nghiem_dinh_luong.md` |
 
 ---

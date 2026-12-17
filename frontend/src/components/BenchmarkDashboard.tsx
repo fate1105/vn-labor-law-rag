@@ -15,7 +15,7 @@ const CHART_TABS = [
     caption:
       "Hình 1: So sánh tỷ lệ Hit@1, Hit@3, Hit@5 và MRR tổng thể giữa Baseline RAG và Effect-Aware RAG.",
     noteTone: "blue" as const,
-    note: "💡 Nhận xét khoa học: Effect-Aware RAG nâng chỉ số xếp hạng nghịch đảo MRR từ 0.650 lên 0.869 (+0.219; đạt 0.906 khi loại Q08), đưa văn bản mục tiêu lên vị trí Top 1 ở 84.0% số câu hỏi (so với 44.0% của Baseline).",
+    note: "💡 Nhận xét khoa học: Effect-Aware RAG nâng chỉ số xếp hạng nghịch đảo MRR từ 0.667 lên 0.883 (+0.216; thuật toán thuần đạt 0.829 trước đính chính 175027), đưa văn bản mục tiêu lên vị trí Top 1 ở 84.0% số câu hỏi (so với 44.0% của Baseline) và Hit@5 đạt 100.0%.",
   },
   {
     id: "fig2",
@@ -25,7 +25,7 @@ const CHART_TABS = [
     caption:
       "Hình 2: So sánh rủi ro lọt văn bản cũ vào Top 5 (Baseline) vs Cờ cảnh báo DANGER kích hoạt (Effect-Aware).",
     noteTone: "emerald" as const,
-    note: "💡 Nhận xét khoa học: Baseline RAG đưa thẳng 69 đoạn văn bản hết hiệu lực (theo metadata CSDL) vào ngữ cảnh LLM mà không hề nhận biết. Effect-Aware RAG giảm số đoạn hết hiệu lực trong Top-5 xuống 46 và gắn cảnh báo tường minh cho toàn bộ 46 đoạn mức DANGER cùng 64 đoạn mức WARNING.",
+    note: "💡 Nhận xét khoa học: Baseline RAG đưa thẳng 68 đoạn văn bản hết hiệu lực (theo metadata CSDL) vào ngữ cảnh LLM mà không hề nhận biết. Effect-Aware RAG giảm số đoạn hết hiệu lực trong Top-5 xuống 44 và gắn cảnh báo tường minh cho toàn bộ 44 đoạn mức DANGER cùng 66 đoạn mức WARNING.",
   },
   {
     id: "fig3",
@@ -34,7 +34,7 @@ const CHART_TABS = [
     alt: "Biểu đồ so sánh chỉ số MRR giữa Baseline RAG và Effect-Aware RAG trên từng nhóm câu hỏi.",
     caption: "Hình 3: So sánh chỉ số MRR cụ thể trên từng phân nhóm câu hỏi.",
     noteTone: "blue" as const,
-    note: "💡 Nhận xét khoa học: Đối với nhóm Luật hiện hành (active_current), MRR tăng từ 0.600 lên 1.000 (+0.400) nhờ đẩy lùi sự gây nhiễu của Bộ luật Lao động 2012 để đưa văn bản hiện hành lên vị trí đầu tiên ở 10/10 câu hỏi.",
+    note: "💡 Nhận xét khoa học: Đối với nhóm Luật hiện hành (active_current), MRR tăng từ 0.617 lên 1.000 (+0.383) trên bộ kiểm thử này nhờ đẩy lùi sự gây nhiễu của Bộ luật Lao động 2012 và đính chính dữ liệu nguồn Luật BHXH 2024.",
   },
 ] as const;
 
@@ -74,7 +74,7 @@ export function BenchmarkDashboard() {
       <section aria-label="Các chỉ số hiệu năng tổng quan" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <article className="flex min-h-26 flex-col gap-1.5 rounded-2xl border border-slate-200 border-t-[3px] border-t-blue-600 bg-white p-4 shadow-sm">
           <span className="text-xs font-semibold text-slate-500">🎯 Độ phủ truy xuất (Hit@5)</span>
-          <strong className="text-2xl font-extrabold text-slate-900">96.0%</strong>
+          <strong className="text-2xl font-extrabold text-slate-900">100.0%</strong>
           <span className="inline-flex self-start rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
             ✓ Hit@1 đạt 84.0% (+40.0%)
           </span>
@@ -83,9 +83,9 @@ export function BenchmarkDashboard() {
           <span className="text-xs font-semibold text-slate-500">
             📈 Mean Reciprocal Rank (MRR)
           </span>
-          <strong className="text-2xl font-extrabold text-slate-900">0.869</strong>
+          <strong className="text-2xl font-extrabold text-slate-900">0.883</strong>
           <span className="inline-flex self-start rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
-            ▲ +0.219 so với Baseline (0.650)
+            ▲ +0.216 so với Baseline (0.667)
           </span>
         </article>
         <article className="flex min-h-26 flex-col gap-1.5 rounded-2xl border border-slate-200 border-t-[3px] border-t-emerald-500 bg-white p-4 shadow-sm">
@@ -94,14 +94,14 @@ export function BenchmarkDashboard() {
           </span>
           <strong className="text-2xl font-extrabold text-slate-900">1.000</strong>
           <span className="inline-flex self-start rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
-            ▲ +0.400 so với Baseline (0.600)
+            ▲ +0.383 so với Baseline (0.617)
           </span>
         </article>
         <article className="flex min-h-26 flex-col gap-1.5 rounded-2xl border border-slate-200 border-t-[3px] border-t-amber-500 bg-white p-4 shadow-sm">
           <span className="text-xs font-semibold text-slate-500">🛡️ Lá chắn Rủi ro Hiệu lực</span>
-          <strong className="text-2xl font-extrabold text-slate-900">46 Cờ DANGER</strong>
+          <strong className="text-2xl font-extrabold text-slate-900">44 Cờ DANGER</strong>
           <span className="inline-flex self-start rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
-            ✓ Kèm 64 WARNING (giảm cũ: 69 → 46)
+            ✓ Kèm 66 WARNING (giảm cũ: 68 → 44)
           </span>
         </article>
       </section>
@@ -140,25 +140,25 @@ export function BenchmarkDashboard() {
                 <th scope="row">Bẫy hiệu lực (repealed_trap)</th>
                 <td>10</td>
                 <td>80.0%</td>
-                <td>80.0%</td>
-                <td>0.692</td>
+                <td>90.0%</td>
+                <td>0.717</td>
                 <td>
-                  <strong>0.753</strong>
+                  <strong>0.787</strong>
                 </td>
-                <td className="font-bold text-emerald-700">+0.062</td>
-                <td>26</td>
-                <td>16</td>
+                <td className="font-bold text-emerald-700">+0.070</td>
+                <td>25</td>
+                <td>14</td>
               </tr>
               <tr>
                 <th scope="row">Luật hiện hành (active_current)</th>
                 <td>10</td>
                 <td>100.0%</td>
                 <td>100.0%</td>
-                <td>0.600</td>
+                <td>0.617</td>
                 <td>
                   <strong>1.000</strong>
                 </td>
-                <td className="font-bold text-emerald-700">+0.400</td>
+                <td className="font-bold text-emerald-700">+0.383</td>
                 <td>30</td>
                 <td>21</td>
               </tr>
@@ -179,12 +179,12 @@ export function BenchmarkDashboard() {
                 <th scope="row">TỔNG THỂ (OVERALL)</th>
                 <td>25</td>
                 <td>92.0%</td>
-                <td>88.0%</td>
-                <td>0.650</td>
-                <td>0.869</td>
-                <td>+0.219</td>
-                <td>69</td>
-                <td>46</td>
+                <td>92.0%</td>
+                <td>0.667</td>
+                <td>0.883</td>
+                <td>+0.216</td>
+                <td>68</td>
+                <td>44</td>
               </tr>
             </tbody>
           </table>

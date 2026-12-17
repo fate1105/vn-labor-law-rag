@@ -114,17 +114,21 @@ def calculate_metrics_for_case(
         elif lvl == "WARNING":
             eff_warning_in_top5 += 1
 
-    # 3. Fact Coverage (nếu có câu trả lời từ LLM, chuẩn hóa bỏ ký hiệu Markdown)
+    # 3. Fact Coverage (nếu có câu trả lời từ LLM, chuẩn hóa bỏ Markdown và số 0 đầu)
     base_fact_cov = 0.0
     eff_fact_cov = 0.0
     if key_facts:
+        def _norm_fact_text(s: str) -> str:
+            s = re.sub(r"[*_`]", "", s).lower()
+            return re.sub(r"\b0+(\d)", r"\1", s)
+
         if baseline_answer:
-            clean_base = re.sub(r"[*_`]", "", baseline_answer).lower()
-            base_matches = sum(1 for f in key_facts if f.lower() in clean_base)
+            clean_base = _norm_fact_text(baseline_answer)
+            base_matches = sum(1 for f in key_facts if _norm_fact_text(f) in clean_base)
             base_fact_cov = base_matches / len(key_facts)
         if effect_answer:
-            clean_eff = re.sub(r"[*_`]", "", effect_answer).lower()
-            eff_matches = sum(1 for f in key_facts if f.lower() in clean_eff)
+            clean_eff = _norm_fact_text(effect_answer)
+            eff_matches = sum(1 for f in key_facts if _norm_fact_text(f) in clean_eff)
             eff_fact_cov = eff_matches / len(key_facts)
 
     # 4. Kiểm tra cảnh báo hiệu lực trong câu trả lời
@@ -153,10 +157,17 @@ def calculate_metrics_for_case(
     }
 
 
-def run_benchmark(eval_llm: bool = False, max_cases: int = None):
+def run_benchmark(
+    eval_llm: bool = False,
+    max_cases: int = None,
+    temperature: float = 0.0,
+    runs: int = 1,
+    sleep_sec: float = 1.2,
+):
     print("=" * 75)
     print("🚀 BẮT ĐẦU CHẠY BENCHMARK ĐỊNH LƯỢNG HỆ THỐNG RAG PHÁP LUẬT LAO ĐỘNG")
-    print(f"   Chế độ đánh giá: {'Đầy đủ (Retrieval + LLM Generation)' if eval_llm else 'Truy xuất & Hiệu lực (Retrieval & Validity)'}")
+    mode_str = f"Đầy đủ (Retrieval + LLM temp={temperature}, runs={runs})" if eval_llm else "Truy xuất & Hiệu lực (Retrieval & Validity)"
+    print(f"   Chế độ đánh giá: {mode_str}")
     print("=" * 75)
 
     if not TESTSET_PATH.exists():
@@ -194,22 +205,44 @@ def run_benchmark(eval_llm: bool = False, max_cases: int = None):
         base_ans = ""
         eff_ans = ""
 
-        # 3. Chạy LLM nếu bật cờ eval_llm (tái dùng raw_chunks đã truy xuất)
+        # 3. Chạy LLM nếu bật cờ eval_llm (tái dùng raw_chunks đã truy xuất; hỗ trợ chạy lặp nhiều lần)
+        run_records = []
         if eval_llm:
-            print("   ⏳ Đang gọi Gemini cho Baseline RAG...")
-            base_res = service.run_baseline(q, top_k=5, pre_retrieved_chunks=base_top5)
-            base_ans = base_res.get("answer", "")
+            for r_idx in range(1, runs + 1):
+                print(f"   ⏳ [Run {r_idx}/{runs}] Đang gọi Gemini (temp={temperature}) cho Baseline RAG...")
+                base_res = service.run_baseline(
+                    q, top_k=5, temperature=temperature, pre_retrieved_chunks=base_top5
+                )
+                r_base_ans = base_res.get("answer", "")
+                time.sleep(sleep_sec)
 
-            # Tránh hit rate limit free tier
-            time.sleep(2.0)
+                print(f"   ⏳ [Run {r_idx}/{runs}] Đang gọi Gemini (temp={temperature}) cho Effect-Aware RAG...")
+                eff_res = service.run_effect_aware(
+                    q, top_k_retrieve=7, top_k_llm=5, temperature=temperature, pre_retrieved_chunks=raw_chunks
+                )
+                r_eff_ans = eff_res.get("answer", "")
+                time.sleep(sleep_sec)
 
-            print("   ⏳ Đang gọi Gemini cho Effect-Aware RAG...")
-            eff_res = service.run_effect_aware(q, top_k_retrieve=7, top_k_llm=5, pre_retrieved_chunks=raw_chunks)
-            eff_ans = eff_res.get("answer", "")
+                r_m = calculate_metrics_for_case(
+                    test_case=tc,
+                    baseline_chunks=base_top5,
+                    effect_chunks=effect_top5,
+                    baseline_answer=r_base_ans,
+                    effect_answer=r_eff_ans,
+                )
+                run_records.append({
+                    "run": r_idx,
+                    "baseline_fact_coverage": r_m["baseline_fact_coverage"],
+                    "effect_fact_coverage": r_m["effect_fact_coverage"],
+                    "baseline_has_warning": r_m["baseline_has_warning"],
+                    "effect_has_warning": r_m["effect_has_warning"],
+                    "baseline_answer": r_base_ans,
+                    "effect_answer": r_eff_ans,
+                })
+            base_ans = run_records[0]["baseline_answer"]
+            eff_ans = run_records[0]["effect_answer"]
 
-            time.sleep(2.0)
-
-        # 4. Tính toán Metrics
+        # 4. Tính toán Metrics tổng hợp (trung bình qua các lần chạy nếu runs > 1)
         metrics = calculate_metrics_for_case(
             test_case=tc,
             baseline_chunks=base_top5,
@@ -217,10 +250,25 @@ def run_benchmark(eval_llm: bool = False, max_cases: int = None):
             baseline_answer=base_ans,
             effect_answer=eff_ans,
         )
+        if eval_llm and runs > 1:
+            metrics["baseline_fact_coverage"] = round(
+                sum(x["baseline_fact_coverage"] for x in run_records) / runs, 4
+            )
+            metrics["effect_fact_coverage"] = round(
+                sum(x["effect_fact_coverage"] for x in run_records) / runs, 4
+            )
+            metrics["baseline_has_warning_rate"] = round(
+                sum(1.0 for x in run_records if x["baseline_has_warning"]) / runs, 4
+            )
+            metrics["effect_has_warning_rate"] = round(
+                sum(1.0 for x in run_records if x["effect_has_warning"]) / runs, 4
+            )
+            metrics["baseline_has_warning"] = metrics["baseline_has_warning_rate"] >= 0.5
+            metrics["effect_has_warning"] = metrics["effect_has_warning_rate"] >= 0.5
         results.append(metrics)
 
         # Log chi tiết (lưu đủ Top-5 để phục vụ đối chiếu kiểm định hiệu lực)
-        detailed_logs.append({
+        log_entry = {
             "test_case": tc,
             "metrics": metrics,
             "baseline_chunks_top3": [
@@ -241,7 +289,10 @@ def run_benchmark(eval_llm: bool = False, max_cases: int = None):
             ],
             "baseline_answer": base_ans,
             "effect_answer": eff_ans,
-        })
+        }
+        if eval_llm and runs > 1:
+            log_entry["llm_runs"] = run_records
+        detailed_logs.append(log_entry)
 
         print(f"   ↳ Baseline: Hit@3={metrics['baseline_hit@3']} | MRR={metrics['baseline_mrr']:.2f} | Outdated Chunks={metrics['baseline_outdated_in_top5']}")
         print(f"   ↳ Effect-Aware: Hit@3={metrics['effect_hit@3']} | MRR={metrics['effect_mrr']:.2f} | Danger={metrics['effect_danger_in_top5']} | Warning={metrics['effect_warning_in_top5']}")
@@ -313,6 +364,15 @@ def run_benchmark(eval_llm: bool = False, max_cases: int = None):
     print(f"✅ Đã lưu kết quả tóm tắt: {summary_csv}")
     print(f"✅ Đã lưu kết quả chi tiết: {detailed_json}")
 
+    if eval_llm and runs > 1:
+        print("\n📈 THỐNG KÊ QUA CÁC LẦN CHẠY LLM (MEAN ± RANGE):")
+        for r_i in range(runs):
+            b_fc = [x["llm_runs"][r_i]["baseline_fact_coverage"] for x in detailed_logs]
+            e_fc = [x["llm_runs"][r_i]["effect_fact_coverage"] for x in detailed_logs]
+            b_wr = [1.0 if x["llm_runs"][r_i]["baseline_has_warning"] else 0.0 for x in detailed_logs]
+            e_wr = [1.0 if x["llm_runs"][r_i]["effect_has_warning"] else 0.0 for x in detailed_logs]
+            print(f"   Run {r_i+1}: Base FactCov={sum(b_fc)/len(b_fc)*100:.1f}% | Eff FactCov={sum(e_fc)/len(e_fc)*100:.1f}% | Base Warn={sum(b_wr)/len(b_wr)*100:.1f}% | Eff Warn={sum(e_wr)/len(e_wr)*100:.1f}%")
+
     return summary_df
 
 
@@ -320,6 +380,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Chạy benchmark hệ thống RAG pháp luật")
     parser.add_argument("--eval-llm", action="store_true", help="Bật đánh giá câu trả lời LLM Gemini (có gọi API)")
     parser.add_argument("--max-cases", type=int, default=None, help="Giới hạn số lượng câu hỏi kiểm thử")
+    parser.add_argument("--temperature", type=float, default=0.0, help="Nhiệt độ sinh văn bản của LLM (mặc định 0.0)")
+    parser.add_argument("--runs", type=int, default=1, help="Số lần lặp mỗi câu hỏi khi đánh giá LLM")
+    parser.add_argument("--sleep", type=float, default=1.2, help="Thời gian nghỉ giữa các lần gọi API (giây)")
     args = parser.parse_args()
 
-    run_benchmark(eval_llm=args.eval_llm, max_cases=args.max_cases)
+    run_benchmark(
+        eval_llm=args.eval_llm,
+        max_cases=args.max_cases,
+        temperature=args.temperature,
+        runs=args.runs,
+        sleep_sec=args.sleep,
+    )

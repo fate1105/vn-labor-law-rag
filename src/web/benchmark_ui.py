@@ -51,7 +51,7 @@ def render_benchmark_dashboard(project_root: Path):
             </p>
             <div class="hero-badges-row">
                 <span class="hero-pill">📋 Bộ kiểm thử: <b>25 câu hỏi chuẩn</b></span>
-                <span class="hero-pill">📈 Tăng trưởng MRR: <b>+0.219 (0.650 → 0.869)</b></span>
+                <span class="hero-pill">📈 Tăng trưởng MRR: <b>+0.216 (0.667 → 0.883)</b></span>
                 <span class="hero-pill">🏆 Hit@1: <b>84.0% (vs 44.0% Baseline)</b></span>
                 <span class="hero-pill">⚡ Duyệt đồ thị: <b>&lt; 0.02s</b></span>
             </div>
@@ -67,7 +67,7 @@ def render_benchmark_dashboard(project_root: Path):
             """
             <article class="kpi-card kpi-card--accent">
                 <span class="kpi-label">🎯 Độ phủ truy xuất (Hit@5)</span>
-                <strong class="kpi-value">96.0%</strong>
+                <strong class="kpi-value">100.0%</strong>
                 <span class="kpi-delta">✓ Hit@1 đạt 84.0% (+40.0%)</span>
             </article>
             """,
@@ -78,8 +78,8 @@ def render_benchmark_dashboard(project_root: Path):
             """
             <article class="kpi-card kpi-card--emerald">
                 <span class="kpi-label">📈 Mean Reciprocal Rank (MRR)</span>
-                <strong class="kpi-value">0.869</strong>
-                <span class="kpi-delta">▲ +0.219 so với Baseline (0.650)</span>
+                <strong class="kpi-value">0.883</strong>
+                <span class="kpi-delta">▲ +0.216 so với Baseline (0.667)</span>
             </article>
             """,
             unsafe_allow_html=True,
@@ -90,7 +90,7 @@ def render_benchmark_dashboard(project_root: Path):
             <article class="kpi-card kpi-card--emerald">
                 <span class="kpi-label">⚖️ MRR Nhóm Luật hiện hành</span>
                 <strong class="kpi-value">1.000</strong>
-                <span class="kpi-delta">▲ +0.400 so với Baseline (0.600)</span>
+                <span class="kpi-delta">▲ +0.383 so với Baseline (0.617)</span>
             </article>
             """,
             unsafe_allow_html=True,
@@ -100,8 +100,8 @@ def render_benchmark_dashboard(project_root: Path):
             """
             <article class="kpi-card kpi-card--amber">
                 <span class="kpi-label">🛡️ Lá chắn Rủi ro Hiệu lực</span>
-                <strong class="kpi-value">46 Cờ DANGER</strong>
-                <span class="kpi-delta">✓ Kèm 64 WARNING (giảm cũ: 69 → 46)</span>
+                <strong class="kpi-value">44 Cờ DANGER</strong>
+                <span class="kpi-delta">✓ Kèm 66 WARNING (giảm cũ: 68 → 44)</span>
             </article>
             """,
             unsafe_allow_html=True,
@@ -131,13 +131,13 @@ def render_benchmark_dashboard(project_root: Path):
                 <tbody>
                     <tr>
                         <th scope="row">Bẫy hiệu lực (repealed_trap)</th>
-                        <td>10</td><td>80.0%</td><td>80.0%</td><td>0.692</td><td><strong>0.753</strong></td>
-                        <td class="bench-delta-pos">+0.062</td><td>26</td><td>16</td>
+                        <td>10</td><td>80.0%</td><td>90.0%</td><td>0.717</td><td><strong>0.787</strong></td>
+                        <td class="bench-delta-pos">+0.070</td><td>25</td><td>14</td>
                     </tr>
                     <tr>
                         <th scope="row">Luật hiện hành (active_current)</th>
-                        <td>10</td><td>100.0%</td><td>100.0%</td><td>0.600</td><td><strong>1.000</strong></td>
-                        <td class="bench-delta-pos">+0.400</td><td>30</td><td>21</td>
+                        <td>10</td><td>100.0%</td><td>100.0%</td><td>0.617</td><td><strong>1.000</strong></td>
+                        <td class="bench-delta-pos">+0.383</td><td>30</td><td>21</td>
                     </tr>
                     <tr>
                         <th scope="row">Dẫn chiếu chi tiết (guidance)</th>
@@ -146,8 +146,8 @@ def render_benchmark_dashboard(project_root: Path):
                     </tr>
                     <tr>
                         <th scope="row">TỔNG THỂ (OVERALL)</th>
-                        <td>25</td><td>92.0%</td><td>88.0%</td><td>0.650</td><td>0.869</td>
-                        <td>+0.219</td><td>69</td><td>46</td>
+                        <td>25</td><td>92.0%</td><td>92.0%</td><td>0.667</td><td>0.883</td>
+                        <td>+0.216</td><td>68</td><td>44</td>
                     </tr>
                 </tbody>
             </table>
@@ -169,17 +169,17 @@ def render_benchmark_dashboard(project_root: Path):
     with fig_tab1:
         if figs.get("fig1"):
             st.image(figs["fig1"], caption="Hình 1: So sánh tỷ lệ Hit@1, Hit@3, Hit@5 và MRR tổng thể giữa Baseline RAG và Effect-Aware RAG", use_container_width=True)
-            st.info("💡 **Nhận xét khoa học:** Effect-Aware RAG nâng chỉ số xếp hạng nghịch đảo MRR từ 0.650 lên 0.869 (+0.219; đạt 0.906 khi loại Q08), đưa văn bản mục tiêu lên vị trí Top 1 ở 84.0% số câu hỏi (so với 44.0% của Baseline).")
+            st.info("💡 **Nhận xét khoa học:** Effect-Aware RAG nâng chỉ số xếp hạng nghịch đảo MRR từ 0.667 lên 0.883 (+0.216; thuật toán thuần đạt 0.829 trước đính chính 175027), đưa văn bản mục tiêu lên vị trí Top 1 ở 84.0% số câu hỏi (so với 44.0% của Baseline) và Hit@5 đạt 100.0%.")
 
     with fig_tab2:
         if figs.get("fig2"):
             st.image(figs["fig2"], caption="Hình 2: So sánh rủi ro lọt văn bản cũ vào Top 5 (Baseline) vs Cờ cảnh báo DANGER kích hoạt (Effect-Aware)", use_container_width=True)
-            st.success("💡 **Nhận xét khoa học:** Baseline RAG đưa thẳng 69 đoạn văn bản hết hiệu lực (theo metadata CSDL) vào ngữ cảnh LLM mà không hề nhận biết. Effect-Aware RAG giảm số đoạn hết hiệu lực trong Top-5 xuống 46 và gắn cảnh báo tường minh cho toàn bộ 46 đoạn DANGER cùng 64 đoạn WARNING.")
+            st.success("💡 **Nhận xét khoa học:** Baseline RAG đưa thẳng 68 đoạn văn bản hết hiệu lực (theo metadata CSDL) vào ngữ cảnh LLM mà không hề nhận biết. Effect-Aware RAG giảm số đoạn hết hiệu lực trong Top-5 xuống 44 và gắn cảnh báo tường minh cho toàn bộ 44 đoạn DANGER cùng 66 đoạn WARNING.")
 
     with fig_tab3:
         if figs.get("fig3"):
             st.image(figs["fig3"], caption="Hình 3: So sánh chỉ số MRR cụ thể trên từng phân nhóm câu hỏi", use_container_width=True)
-            st.info("💡 **Nhận xét khoa học:** Đối với nhóm Luật hiện hành (active_current), MRR tăng từ 0.600 lên 1.000 (+0.400) nhờ đẩy lùi sự gây nhiễu của Bộ luật Lao động 2012 để đưa văn bản hiện hành lên vị trí đầu tiên ở 10/10 câu hỏi.")
+            st.info("💡 **Nhận xét khoa học:** Đối với nhóm Luật hiện hành (active_current), MRR tăng từ 0.617 lên 1.000 (+0.383) trên bộ kiểm thử này nhờ đẩy lùi sự gây nhiễu của Bộ luật Lao động 2012 và đính chính dữ liệu nguồn Luật BHXH 2024.")
 
     st.markdown("---")
 
