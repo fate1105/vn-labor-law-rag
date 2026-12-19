@@ -776,6 +776,96 @@ def _render_a4_table(table_lines: list[str]) -> str:
     return f"<table style='width:100%; border-collapse:collapse; margin:0.75rem 0;'>{''.join(tr_html)}</table>"
 
 
+_A4_TAG_STRIP_RE = re.compile(r"</?(?:b|strong|i|em|u)>|[\*\_\#]", flags=re.IGNORECASE)
+_A4_AGENCY_KEYS = ("ỦY BAN", "UBND", "CÔNG TY", "SỞ ", "PHÒNG ", "BỘ ", "CỤC ", "TÒA ÁN", "VIỆN ", "THANH TRA")
+_A4_TITLE_KEYS = ("GIẤY MỜI", "CÔNG VĂN", "BIÊN BẢN", "QUYẾT ĐỊNH", "THÔNG BÁO", "BÁO CÁO", "TỜ TRÌNH")
+_A4_SIGN_KEYS = ("TM.", "KT.", "TL.", "TUQ.", "CHỦ TỊCH", "GIÁM ĐỐC", "PHÓ GIÁM ĐỐC", "PHÓ CHỦ TỊCH", "THỦ TRƯỞNG", "TRƯỞNG PHÒNG", "NGƯỜI LẬP", "ĐẠI DIỆN")
+
+
+def _a4_plain_upper(text: str) -> str:
+    return _A4_TAG_STRIP_RE.sub("", text or "").strip().upper()
+
+
+def _a4_2col_html(left_html: str, right_html: str) -> str:
+    return (
+        "<table style='width:100%; border-collapse:collapse; margin:0.25rem 0 0.9rem 0;'><tr>"
+        f"<td style='width:46%; vertical-align:top; text-align:center; padding:0.2rem 0.5rem; line-height:1.5;'>{left_html}</td>"
+        f"<td style='width:54%; vertical-align:top; text-align:center; padding:0.2rem 0.5rem; line-height:1.5;'>{right_html}</td>"
+        "</tr></table>"
+    )
+
+
+def _try_parse_a4_header_html(lines: list[str], start_idx: int) -> tuple[str, int] | None:
+    if start_idx > 2:
+        return None
+    scan_end = min(len(lines), start_idx + 12)
+    left_top, right_top, left_bot, right_bot = [], [], [], []
+    consumed = start_idx
+    found_motto, found_agency = False, False
+    for i in range(start_idx, scan_end):
+        s = lines[i].strip()
+        if not s:
+            consumed = i + 1
+            continue
+        if s.startswith("|"):
+            break
+        pu = _a4_plain_upper(s)
+        if any(pu.startswith(k) for k in _A4_TITLE_KEYS) or pu.startswith(("KÍNH GỬI", "CĂN CỨ")):
+            break
+        if "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM" in pu:
+            right_top.append(f"<div style='font-weight:700;'>{_format_inline_a4(s)}</div>")
+            found_motto = True
+        elif "ĐỘC LẬP - TỰ DO - HẠNH PHÚC" in pu or "ĐỘC LẬP – TỰ DO – HẠNH PHÚC" in pu:
+            right_top.append(f"<div style='font-weight:700; text-decoration:underline; text-underline-offset:3px; margin-bottom:0.35rem;'>{_format_inline_a4(s)}</div>")
+            found_motto = True
+        elif pu.startswith("SỐ:"):
+            left_bot.append(f"<div style='margin-top:0.25rem;'>{_format_inline_a4(s)}</div>")
+        elif "NGÀY" in pu and "THÁNG" in pu and "NĂM" in pu and not pu.startswith("XÉT "):
+            right_bot.append(f"<div style='margin-top:0.25rem; font-style:italic;'>{_format_inline_a4(s)}</div>")
+        elif any(pu.startswith(k) for k in _A4_AGENCY_KEYS) or (found_motto and not found_agency and len(pu) <= 70 and not pu.startswith("VỀ VIỆC")):
+            left_top.append(f"<div style='font-weight:700;'>{_format_inline_a4(s)}</div>")
+            found_agency = True
+        else:
+            break
+        consumed = i + 1
+    if not (found_motto and (found_agency or left_bot)):
+        return None
+    return _a4_2col_html("".join(left_top + left_bot), "".join(right_top + right_bot)), consumed
+
+
+def _try_parse_a4_footer_html(lines: list[str], start_idx: int) -> tuple[str, int] | None:
+    non_empty = [ln.strip() for ln in lines[start_idx:] if ln.strip()]
+    if len(non_empty) < 2 or len(non_empty) > 22:
+        return None
+    if not (any(_a4_plain_upper(x).startswith("NƠI NHẬN") for x in non_empty) and any(any(k in _a4_plain_upper(x) for k in _A4_SIGN_KEYS) for x in non_empty)):
+        return None
+    if any(x.startswith("|") for x in non_empty):
+        return None
+    left_parts, right_parts = [], []
+    mode = "right"
+    for s in non_empty:
+        pu = _a4_plain_upper(s)
+        if pu.startswith("NƠI NHẬN"):
+            mode = "left"
+            left_parts.append(f"<div style='text-align:left; font-weight:700; font-style:italic;'>{_format_inline_a4(s)}</div>")
+            continue
+        if any(pu.startswith(k) for k in _A4_SIGN_KEYS):
+            mode = "right"
+            right_parts.append(f"<div style='font-weight:700;'>{_format_inline_a4(s)}</div>")
+            continue
+        if mode == "left" and (s.startswith(("-", "*", "•", "–")) or "LƯU:" in pu or "NHƯ TRÊN" in pu):
+            item = s.lstrip("-*•– ").strip()
+            left_parts.append(f"<div style='text-align:left; font-size:0.9em;'>– {_format_inline_a4(item)}</div>")
+        else:
+            mode = "right"
+            is_note = "KÝ TÊN" in pu or "ĐÓNG DẤU" in pu or "KÝ, GHI RÕ" in pu
+            style = "font-style:italic; margin-top:0.15rem;" if is_note else "font-weight:700; margin-top:2.2rem;" if len(right_parts) >= 2 else ""
+            right_parts.append(f"<div style='{style}'>{_format_inline_a4(s)}</div>")
+    if not left_parts or not right_parts:
+        return None
+    return _a4_2col_html("".join(left_parts), "".join(right_parts)), len(lines)
+
+
 def format_a4_html(text: str) -> str:
     """Định dạng nội dung văn bản hành chính theo khuôn mẫu A4 chuẩn Nghị định 30/2020/NĐ-CP."""
     if not text:
@@ -788,6 +878,8 @@ def format_a4_html(text: str) -> str:
     raw_lines = cleaned.split("\n")
     out = []
     idx = 0
+    header_done = False
+    prev_was_title = False
     while idx < len(raw_lines):
         line = raw_lines[idx]
         raw_strip = line.strip()
@@ -802,7 +894,30 @@ def format_a4_html(text: str) -> str:
                 else:
                     break
             out.append(_render_a4_table(tbl_block))
+            header_done = True
+            prev_was_title = False
             continue
+
+        if not header_done and raw_strip:
+            hdr = _try_parse_a4_header_html(raw_lines, idx)
+            if hdr is not None:
+                hdr_html, next_idx = hdr
+                out.append(hdr_html)
+                idx = next_idx
+                header_done = True
+                prev_was_title = False
+                continue
+
+        if header_done and raw_strip:
+            pu_cur = _a4_plain_upper(raw_strip)
+            if pu_cur.startswith("NƠI NHẬN") or any(pu_cur.startswith(k) for k in _A4_SIGN_KEYS):
+                ftr = _try_parse_a4_footer_html(raw_lines, idx)
+                if ftr is not None:
+                    ftr_html, next_idx = ftr
+                    out.append(ftr_html)
+                    idx = next_idx
+                    prev_was_title = False
+                    continue
 
         idx += 1
         sub_lines = _BR_RE.split(line) if _BR_RE.search(line) else [line]
@@ -813,33 +928,47 @@ def format_a4_html(text: str) -> str:
                 continue
             if sub_strip in ("---", "***", "___"):
                 out.append("<hr style='border:none; border-top:1px solid #cbd5e1; margin:0.9rem 0;'/>")
+                prev_was_title = False
                 continue
 
             if sub_strip.startswith("### "):
                 h = _format_inline_a4(sub_strip[4:])
                 out.append(f"<div style='font-size:1.125rem; font-weight:700; margin:0.85rem 0 0.35rem 0; text-align:center;'>{h}</div>")
+                prev_was_title = True
                 continue
             elif sub_strip.startswith("## "):
                 h = _format_inline_a4(sub_strip[3:])
                 out.append(f"<div style='font-size:1.2rem; font-weight:700; margin:0.95rem 0 0.45rem 0; text-align:center;'>{h}</div>")
+                prev_was_title = True
                 continue
             elif sub_strip.startswith("# "):
                 h = _format_inline_a4(sub_strip[2:])
                 out.append(f"<div style='font-size:1.28rem; font-weight:800; margin:1.05rem 0 0.55rem 0; text-align:center;'>{h}</div>")
+                prev_was_title = True
                 continue
 
             l = _format_inline_a4(sub)
-            plain_up = re.sub(r"[\*\_\#\<\/buistrongem>]", "", sub_strip).strip().upper()
+            plain_up = _a4_plain_upper(sub_strip)
 
-            if "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM" in plain_up or "ĐỘC LẬP - TỰ DO - HẠNH PHÚC" in plain_up:
+            if "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM" in plain_up:
                 out.append(f"<div style='text-align:center; font-weight:700; line-height:1.45;'>{l}</div>")
-            elif any(plain_up.startswith(k) for k in ("GIẤY MỜI", "CÔNG VĂN", "BIÊN BẢN", "QUYẾT ĐỊNH", "THÔNG BÁO", "BÁO CÁO", "TỜ TRÌNH")):
-                out.append(f"<div style='text-align:center; font-size:1.18rem; font-weight:800; margin:0.9rem 0 0.4rem 0;'>{l}</div>")
+                prev_was_title = False
+            elif "ĐỘC LẬP - TỰ DO - HẠNH PHÚC" in plain_up or "ĐỘC LẬP – TỰ DO – HẠNH PHÚC" in plain_up:
+                out.append(f"<div style='text-align:center; font-weight:700; text-decoration:underline; text-underline-offset:3px; line-height:1.45;'>{l}</div>")
+                prev_was_title = False
+            elif any(plain_up.startswith(k) for k in _A4_TITLE_KEYS):
+                out.append(f"<div style='text-align:center; font-size:1.18rem; font-weight:800; margin:0.9rem 0 0.35rem 0;'>{l}</div>")
+                prev_was_title = True
+            elif prev_was_title and (plain_up.startswith("VỀ VIỆC") or plain_up.startswith("V/V")):
+                out.append(f"<div style='text-align:center; font-weight:700; margin:0 0 0.75rem 0;'>{l}</div>")
+                prev_was_title = False
             elif sub_strip.startswith(("- ", "* ", "• ")):
                 item_html = _format_inline_a4(sub_strip[2:])
                 out.append(f"<div style='margin:0 0 0.35rem 1.25rem; line-height:1.68;'>– {item_html}</div>")
+                prev_was_title = False
             else:
                 out.append(f"<div style='margin-bottom:0.4rem; line-height:1.68;'>{l}</div>")
+                prev_was_title = False
 
     return "\n".join(out)
 
