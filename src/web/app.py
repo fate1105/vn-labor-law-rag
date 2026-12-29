@@ -228,7 +228,7 @@ else:
     )
     sample_questions = [
         ("💰 Lương tối thiểu vùng", "Mức lương tối thiểu vùng hiện tại là bao nhiêu?"),
-        ("⏱️ Giờ làm thêm tối đa", "Người lao động được làm thêm tối đa bao nhiêu giờ trong một năm?"),
+        ("🇻🇳 Nghỉ lễ Quốc khánh 2/9", "Ngày nghỉ lễ Quốc khánh 2/9 người lao động được nghỉ bao nhiêu ngày hưởng nguyên lương?"),
         ("📄 Trợ cấp thôi việc", "Người lao động đơn phương chấm dứt hợp đồng lao động có được trợ cấp thôi việc không?"),
         ("👶 Nghỉ việc thai sản", "Thời gian nghỉ việc hưởng chế độ thai sản của lao động nữ là bao nhiêu tuần?"),
     ]

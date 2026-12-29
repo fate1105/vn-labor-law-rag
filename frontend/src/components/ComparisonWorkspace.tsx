@@ -12,8 +12,8 @@ const QUICK_PROMPTS: { label: string; query: string }[] = [
     query: "Mức lương tối thiểu vùng hiện tại là bao nhiêu?",
   },
   {
-    label: "⏱️ Giờ làm thêm tối đa",
-    query: "Người lao động được làm thêm tối đa bao nhiêu giờ trong một năm?",
+    label: "🇻🇳 Nghỉ lễ Quốc khánh 2/9",
+    query: "Ngày nghỉ lễ Quốc khánh 2/9 người lao động được nghỉ bao nhiêu ngày hưởng nguyên lương?",
   },
   {
     label: "📄 Trợ cấp thôi việc",
