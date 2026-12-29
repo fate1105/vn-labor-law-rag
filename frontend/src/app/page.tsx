@@ -125,13 +125,15 @@ export default function HomePage() {
         <div className="mx-auto max-w-6xl">
           <HeroBanner mode={mode} />
 
-          {mode === "comparison" && (
+          <div className={mode === "comparison" ? "block" : "hidden"} aria-hidden={mode !== "comparison"}>
             <ComparisonWorkspace apiUrl={apiUrl} params={params} />
-          )}
-          {mode === "war_room" && (
+          </div>
+          <div className={mode === "war_room" ? "block" : "hidden"} aria-hidden={mode !== "war_room"}>
             <WarRoomWorkspace apiUrl={apiUrl} modelName={params.modelName} />
-          )}
-          {mode === "benchmark" && <BenchmarkDashboard />}
+          </div>
+          <div className={mode === "benchmark" ? "block" : "hidden"} aria-hidden={mode !== "benchmark"}>
+            <BenchmarkDashboard />
+          </div>
         </div>
       </main>
     </div>
